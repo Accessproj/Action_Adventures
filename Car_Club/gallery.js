@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id)
 const key=c=>c[0]+' '+c[1]
-let favorites=new Set(),onlySaved=false,car=cars.find(c=>key(c)==='Ford Escape')||cars[0],photo=0,voice=null
+let favorites=new Set(),onlySaved=false,car=cars[0],photo=0,voice=null
 try{favorites=new Set(JSON.parse(localStorage.getItem('club-stars')||'[]'))}catch(e){}
 const brands=[...new Set(cars.map(c=>c[0]))].sort()
 for(const b of brands)$('brands').add(new Option(b,b))
@@ -73,5 +73,5 @@ $('listen').onclick=()=>{
  u.onerror=()=>{if(voice===u){voice=null;$('label').textContent='Try again'}}
  $('label').textContent='Stop';window.speechSynthesis.speak(u)
 }
-browse();choose(car)
-$('list').scrollTop=Math.max(0,$('car'+cars.indexOf(car)).offsetTop-$('list').getBoundingClientRect().top-60)
+browse();choose(cars.find(c=>c[0]===brands[0]))
+$('list').scrollTop=0
