@@ -62,8 +62,8 @@ const cars = [
 ["Alfa Romeo", "Giulia", "2016", "", [["photos/Alfa_Romeo_Giulia0.jpg"], ["photos/Alfa_Romeo_Giulia1.jpg"], ["photos/Alfa_Romeo_Giulia2.jpg"]]],
 ["Alfa Romeo", "Stelvio", "2016", "", [["photos/Alfa_Romeo_Stelvio0.jpg"], ["photos/Alfa_Romeo_Stelvio1.jpg"], ["photos/Alfa_Romeo_Stelvio2.jpg"]]],
 ["Alfa Romeo", "Tonale", "2022", "", [["photos/Alfa_Romeo_Tonale0.jpg"], ["photos/Alfa_Romeo_Tonale1.jpg"], ["photos/Alfa_Romeo_Tonale2.jpg"], ["photos/Alfa_Romeo_Tonale3.jpg"]]],
-["Aston Martin", "DB12", "", "", [["photos/car-7ea9fba034b44dcff909544f5670f6fe.jpg"], ["photos/car-8b547b6b36f344caf04b7abb02d5ece9.jpg"], ["photos/car-9e891551e2e90119ed951a3ed68cb15b.jpg"]]],
-["Aston Martin", "DBS", "", "", [["photos/car-94ada49b60bcac08f18d6f315b5d1af9.jpg"], ["photos/car-ce276907865aa613eeefb6a29dbe9c40.jpg"], ["photos/car-f87927283039023602e6dca1eb42eb9f.jpg"], ["photos/car-c3b9036448c1e42e9e51816b391446bc.jpg"]]],
-["Aston Martin", "DBX", "", "", [["photos/car-bf59d03521b9ebbeb7d4734107a643b1.jpg"], ["photos/car-adeb7abc1c077d69743ee8d0f25681f0.jpg"], ["photos/car-d691760f5a820b1b3ca19a468125e116.jpg"], ["photos/car-0d9fb84f60b6f0578c0436da92a82965.jpg"]]],
-["Aston Martin", "Vantage", "", "", [["photos/car-6d16e3bc85caee01c4856f8e8d5560c9.jpg"], ["photos/car-8e076b61a4a60af0a6011139fe55a812.jpg"], ["photos/car-c602b9c856a7cd17460e58604ef5f48e.jpg"], ["photos/car-8bda93c7552009ef649f70b5b71f0943.jpg"]]]
+["Aston Martin", "DB12", "2023", "", [["photos/car-7ea9fba034b44dcff909544f5670f6fe.jpg"], ["photos/car-8b547b6b36f344caf04b7abb02d5ece9.jpg"], ["photos/car-9e891551e2e90119ed951a3ed68cb15b.jpg"]]],
+["Aston Martin", "DBS", "1967-2024", "", [["photos/car-94ada49b60bcac08f18d6f315b5d1af9.jpg"], ["photos/car-ce276907865aa613eeefb6a29dbe9c40.jpg"], ["photos/car-f87927283039023602e6dca1eb42eb9f.jpg"], ["photos/car-c3b9036448c1e42e9e51816b391446bc.jpg"]]],
+["Aston Martin", "DBX", "2020", "", [["photos/car-bf59d03521b9ebbeb7d4734107a643b1.jpg"], ["photos/car-adeb7abc1c077d69743ee8d0f25681f0.jpg"], ["photos/car-d691760f5a820b1b3ca19a468125e116.jpg"], ["photos/car-0d9fb84f60b6f0578c0436da92a82965.jpg"]]],
+["Aston Martin", "Vantage", "1972", "", [["photos/car-6d16e3bc85caee01c4856f8e8d5560c9.jpg"], ["photos/car-8e076b61a4a60af0a6011139fe55a812.jpg"], ["photos/car-c602b9c856a7cd17460e58604ef5f48e.jpg"], ["photos/car-8bda93c7552009ef649f70b5b71f0943.jpg"]]]
 ]
