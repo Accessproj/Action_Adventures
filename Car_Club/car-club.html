@@ -9,13 +9,9 @@ body{margin:0;background:#eef3f7;color:#162f49;font:17px -apple-system,BlinkMacS
 button,select{font:inherit;font-weight:700;color:inherit;background:white;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;min-height:48px;padding:0 16px}
 button:active{filter:brightness(.92)}
 :focus-visible{outline:4px solid #ec891f;outline-offset:1px}
-header,nav,.row,#listen{display:flex;align-items:center;gap:12px}
-header{height:76px;padding:0 24px;background:#162f49;color:white}
-h1{font-size:29px;letter-spacing:-1px;margin:0 auto 0 0}
-nav{background:#0b2136;padding:4px;border-radius:17px;gap:2px}
-nav button{background:none;color:white}
-nav [aria-pressed=true]{background:#ffcf58;color:#102941}
-main{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - 76px);height:calc(100dvh - 76px);min-height:470px}
+.row,#listen{display:flex;align-items:center;gap:12px}
+
+main{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - var(--bar-height));height:calc(100dvh - var(--bar-height));min-height:470px}
 aside,article{min-width:0;min-height:0}
 aside{display:flex;flex-direction:column;border-right:1px solid #d5e0e9}
 .row{justify-content:space-between}
@@ -43,14 +39,18 @@ article{background:white;display:flex;flex-direction:column;padding:22px 6%;gap:
 #pager[hidden]{display:none}
 #listen{justify-content:center;background:#00766f;color:white;font-size:23px;min-height:64px;border-radius:18px}
 footer{text-align:center;font-size:14px;padding:14px}a{color:#365572}
-@media(max-height:690px){header{height:64px}main{height:calc(100vh - 64px);height:calc(100dvh - 64px)}article{padding:14px 5%;gap:9px}#listen{min-height:54px}#model{font-size:33px}}
+@media(max-height:690px){article{padding:14px 5%;gap:9px}#listen{min-height:54px}#model{font-size:33px}}
 @media(max-width:870px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){header{padding:0 8px;gap:5px}header svg{display:none}h1{font-size:21px}nav button{padding:0 8px;font-size:15px}main{display:flex;flex-direction:column-reverse;min-height:640px}article{height:57%;padding:8px 14px;gap:6px}aside{height:43%}#model{font-size:25px}#make,#years{font-size:16px}#picture{min-height:115px}#listen{min-height:48px}aside>.row{padding:6px 12px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.home{display:grid;place-items:center;background:#ffcf58;color:#162f49;border-radius:14px;width:48px;height:48px;flex:none}.home svg{display:block}@media(max-width:440px){header h1{display:none}header nav{margin-left:auto}}
-</style></head>
+@media(max-width:650px){main{display:flex;flex-direction:column-reverse;min-height:640px}article{height:57%;padding:8px 14px;gap:6px}aside{height:43%}#model{font-size:25px}#make,#years{font-size:16px}#picture{min-height:115px}#listen{min-height:48px}aside>.row{padding:6px 12px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+</style><link rel="stylesheet" href="../navigation.css"></head>
 <body>
-<header><a class="home" href="../index.html" aria-label="Action Adventures home"><svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 11 12 1l11 10-2 2-1-1v10h-6v-7h-4v7H4V12l-1 1Z"/></svg></a><h1>Car Club</h1>
-<nav><button id="all" aria-pressed="true">All cars</button><button id="saved" aria-pressed="false">♥ Favorites</button></nav></header>
+<header class="adventure-bar">
+<a class="home" href="../index.html" aria-label="Action Adventures home"><svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 11 12 1l11 10-2 2-1-1v10h-6v-7h-4v7H4V12l-1 1Z"/></svg></a>
+<h1>Car Club</h1>
+<nav aria-label="Car Club controls"><button id="all" aria-pressed="true">All cars</button><button id="saved" aria-pressed="false">♥ Favorites</button></nav>
+</header>
+
 <main><aside><div class="row"><select id="brands" aria-label="Car brand"><option value="">All brands</option></select><span id="count"></span></div><div id="list"></div></aside>
 <article><div class="row"><div><div id="make"></div><h2 id="model"></h2><div id="years"></div></div><button id="heart" aria-label="Favorite"></button></div>
 <button id="picture" aria-label="Next photo"><img id="big" alt=""></button>
