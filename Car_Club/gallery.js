@@ -40,8 +40,8 @@ function stopVoice(){
  if(voice){voice=null;window.speechSynthesis.cancel()}
  $('label').textContent='Read aloud'
 }
-function choose(c){
- stopVoice()
+function choose(c,keepVoice=false){
+ if(!keepVoice)stopVoice()
  car=c
  $('make').textContent=c[0];$('model').textContent=c[1]
  $('years').textContent=c[2] ? c[2].replace('-',' – ')+(c[2].includes('-')?'':' – '+new Date().getFullYear()) : ''
@@ -75,3 +75,36 @@ $('listen').onclick=()=>{
 }
 browse();choose(cars.find(c=>c[0]===brands[0]))
 $('list').scrollTop=0
+
+// Keep the last working catalog on screen while checking GitHub Pages.
+let checking=false
+async function refreshCatalog(){
+ if(checking || document.hidden || location.protocol==='file:')return
+ checking=true
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
+ try{
+  const response=await fetch('cars.js?check='+Date.now(),{cache:'no-store',signal:controller.signal})
+  if(!response.ok)return
+  const data=await response.text()
+  const updated=JSON.parse(data.replace(/^\s*const\s+cars\s*=\s*/,'').replace(/;\s*$/,''))
+  if(!Array.isArray(updated)||!updated.length||!updated.every(c=>Array.isArray(c)&&c.slice(0,3).every(v=>typeof v==='string')&&Array.isArray(c[4])&&c[4].length&&c[4].every(p=>typeof p[0]==='string'&&p[0].startsWith('photos/'))))return
+  if(JSON.stringify(updated)===JSON.stringify(cars))return
+  const filter=$('brands').value, previous=key(car), image=car[4][photo][0]
+  cars.splice(0,cars.length,...updated)
+  brands.splice(0,brands.length,...[...new Set(cars.map(c=>c[0]))].sort())
+  $('brands').options.length=1
+  for(const b of brands)$('brands').add(new Option(b,b))
+  $('brands').value=brands.includes(filter)?filter:''
+  const selected=cars.find(c=>key(c)===previous)||cars.find(c=>c[0]===brands[0])
+  browse(false)
+  choose(selected,true)
+  showPhoto(Math.max(0,selected[4].findIndex(p=>p[0]===image)))
+ }catch(error){console.warn('Keeping the current Car Club catalog.',error)}
+ finally{clearTimeout(timeout);checking=false}
+}
+window.addEventListener('pageshow',refreshCatalog)
+window.addEventListener('online',refreshCatalog)
+document.addEventListener('visibilitychange',refreshCatalog)
+setInterval(refreshCatalog,60000)
+refreshCatalog()
