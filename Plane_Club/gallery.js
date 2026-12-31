@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const key=c=>c[1]
 let favorites=new Set(),onlySaved=false,plane=planes[0],photo=0,voice=null
 try{favorites=new Set(JSON.parse(localStorage.getItem('plane-club-stars')||'[]'))}catch(e){}
-const brands=[...new Set(planes.map(c=>c[0]))].sort()
+const brands=[...new Set(planes.map(c=>c[0]))]
 for(const b of brands)$('brands').add(new Option(b,b))
 function pressed(id,state){$(id).setAttribute('aria-pressed',String(state))}
 function browse(reset=true){
@@ -43,7 +43,7 @@ function stopVoice(){
 function choose(c,keepVoice=false){
  if(!keepVoice)stopVoice()
  plane=c
- $('make').textContent=c[0]==='Passenger jets'?'Passenger jet':'Propeller plane';$('model').textContent=c[1]
+ $('make').textContent=({'Passenger jets':'Passenger jet','Propeller planes':'Propeller plane','WWII Military':'World War II','Modern Military':'Modern military'})[c[0]]||c[0];$('model').textContent=c[1]
  $('years').textContent='First flight · '+c[2]
  $('hint').textContent=c[3]
  document.querySelectorAll('.tile').forEach(t=>pressed(t.id,t.id==='plane'+planes.indexOf(c)))
@@ -93,7 +93,7 @@ async function refreshCatalog(){
   if(JSON.stringify(updated)===JSON.stringify(planes))return
   const filter=$('brands').value, previous=key(plane), image=plane[4][photo][0]
   planes.splice(0,planes.length,...updated)
-  brands.splice(0,brands.length,...[...new Set(planes.map(c=>c[0]))].sort())
+  brands.splice(0,brands.length,...[...new Set(planes.map(c=>c[0]))])
   $('brands').options.length=1
   for(const b of brands)$('brands').add(new Option(b,b))
   $('brands').value=brands.includes(filter)?filter:''

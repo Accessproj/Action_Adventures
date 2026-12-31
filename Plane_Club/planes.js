@@ -7,5 +7,16 @@ const planes = [
 ["Passenger jets", "Concorde", "1969", "Can you see the sharp nose and triangle-shaped wings?", [["photos/Concorde0.jpg"], ["photos/Concorde1.jpg"]], "Concorde"],
 ["Propeller planes", "Cessna 172", "1955", "Look for the wing above the windows.", [["photos/Cessna_1721.jpg"], ["photos/Cessna_1720.jpg"]], "Cessna one seventy two"],
 ["Propeller planes", "Douglas DC-3", "1935", "Can you find the two propellers, one on each wing?", [["photos/Douglas_DC-30.jpg"], ["photos/Douglas_DC-31.jpg"]], "Douglas D C three"],
-["Propeller planes", "Piper J-3 Cub", "1937", "Look for the little wheel under the tail.", [["photos/Piper_J-3_Cub0.jpg"], ["photos/Piper_J-3_Cub2.jpg"]], "Piper J three Cub"]
+["Propeller planes", "Piper J-3 Cub", "1937", "Look for the little wheel under the tail.", [["photos/Piper_J-3_Cub0.jpg"], ["photos/Piper_J-3_Cub2.jpg"]], "Piper J three Cub"],
+["Modern Military", "F-22 Raptor", "1997", "Look for two tail fins leaning away from each other.", [["photos/Lockheed_Martin_F-22_Raptor0.jpg"]], "F twenty two Raptor"],
+["Modern Military", "F-35 Lightning II", "2006", "Can you find the pointed nose and the two slanted tail fins?", [["photos/Lockheed_Martin_F-35_Lightning_II0.jpg"]], "F thirty five Lightning two"],
+["Modern Military", "C-17 Globemaster III", "1991", "Count the four engines hanging under the high wings.", [["photos/Boeing_C-17_Globemaster_III0.jpg"], ["photos/Boeing_C-17_Globemaster_III1.jpg"]], "C seventeen Globemaster three"],
+["Modern Military", "F-16 Fighting Falcon", "1974", "Can you spot the big air scoop under the nose?", [["photos/General_Dynamics_F-16_Fighting_Falcon1.jpg"]], "F sixteen Fighting Falcon"],
+["Modern Military", "B-2 Spirit", "1989", "This plane looks like one big wing. Can you spot its zigzag back edge?", [["photos/Northrop_Grumman_B-2_Spirit1.jpg"], ["photos/Northrop_Grumman_B-2_Spirit0.jpg"]], "B two Spirit"],
+["WWII Military", "P-51 Mustang", "1940", "Can you spot the bright yellow nose on this Mustang?", [["photos/North_American_P-51_Mustang0.jpg"]], "P fifty one Mustang"],
+["WWII Military", "Spitfire", "1936", "Can you see how the wings curve at the tips?", [["photos/Supermarine_Spitfire0.jpg"]], "Supermarine Spitfire"],
+["WWII Military", "P-38 Lightning", "1939", "Follow the two long arms from the propellers to the tail.", [["photos/Lockheed_P-38_Lightning0.jpg"], ["photos/Lockheed_P-38_Lightning1.jpg"]], "P thirty eight Lightning"],
+["WWII Military", "F4U Corsair", "1940", "Look for wings that bend down and then back up.", [["photos/Vought_F4U_Corsair0.jpg"]], "F four U Corsair"],
+["WWII Military", "B-17 Flying Fortress", "1935", "Look along the wings. Can you count four propellers?", [["photos/Boeing_B-17_Flying_Fortress0.jpg"]], "B seventeen Flying Fortress"],
+["WWII Military", "A6M Zero", "1939", "Look for the round nose behind the propeller.", [["photos/Mitsubishi_A6M_Zero0.jpg"]], "A six M Zero"]
 ]
