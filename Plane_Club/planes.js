@@ -18,5 +18,21 @@ const planes = [
 ["WWII Military", "P-38 Lightning", "1939", "Follow the two long arms from the propellers to the tail.", [["photos/Lockheed_P-38_Lightning0.jpg"], ["photos/Lockheed_P-38_Lightning1.jpg"]], "P thirty eight Lightning"],
 ["WWII Military", "F4U Corsair", "1940", "Look for wings that bend down and then back up.", [["photos/Vought_F4U_Corsair0.jpg"]], "F four U Corsair"],
 ["WWII Military", "B-17 Flying Fortress", "1935", "Look along the wings. Can you count four propellers?", [["photos/Boeing_B-17_Flying_Fortress0.jpg"]], "B seventeen Flying Fortress"],
-["WWII Military", "A6M Zero", "1939", "Look for the round nose behind the propeller.", [["photos/Mitsubishi_A6M_Zero0.jpg"]], "A six M Zero"]
+["WWII Military", "A6M Zero", "1939", "Look for the round nose behind the propeller.", [["photos/Mitsubishi_A6M_Zero0.jpg"]], "A six M Zero"],
+["Modern Military", "F-15 Eagle", "1972", "Look for the big rectangular air opening below the cockpit.", [["photos/McDonnell_Douglas_F-15_Eagle0.jpg"]], "F fifteen Eagle"],
+["Modern Military", "C-130 Hercules", "1954", "Count the propellers. There are two on each wing.", [["photos/Lockheed_C-130_Hercules0.jpg"], ["photos/Lockheed_C-130_Hercules1.jpg"]], "C one thirty Hercules"],
+["Modern Military", "A-10 Thunderbolt II", "1972", "Can you spot the two round engines near the back?", [["photos/Fairchild_Republic_A-10_Thunderbolt_II0.jpg"]], "A ten Thunderbolt two"],
+["Modern Military", "Saab Gripen", "1988", "Look for the small wing just behind the cockpit.", [["photos/Saab_JAS_39_Gripen0.jpg"]], "Saab Gripen"],
+["WWII Military", "B-25 Mitchell", "1940", "Can you see the two tall fins at the ends of the tail?", [["photos/North_American_B-25_Mitchell0.jpg"]], "B twenty five Mitchell"],
+["WWII Military", "Hawker Hurricane", "1935", "Look for the little tail wheel below the big tail fin.", [["photos/Hawker_Hurricane0.jpg"]], "Hawker Hurricane"],
+["WWII Military", "F6F Hellcat", "1942", "Can you find the two planes flying together in the first photo?", [["photos/Grumman_F6F_Hellcat0.jpg"], ["photos/Grumman_F6F_Hellcat1.jpg"]], "F six F Hellcat"],
+["WWII Military", "P-47 Thunderbolt", "1941", "Look for the wide, round nose and the big propeller.", [["photos/Republic_P-47_Thunderbolt0.jpg"]], "P forty seven Thunderbolt"],
+["WWII Military", "Avro Lancaster", "1941", "Look for the round markings on the side of this long plane.", [["photos/Avro_Lancaster0.jpg"]], "Avro Lancaster"],
+["WWII Military", "Mosquito", "1940", "Can you see the two engines sticking out in front of the wings?", [["photos/De_Havilland_Mosquito0.jpg"]], "De Havilland Mosquito"],
+["Private Jets", "Gulfstream G650", "2009", "Can you find the big oval windows along the side?", [["photos/Gulfstream_G6500.jpg"], ["photos/Gulfstream_G6501.jpg"]], "Gulfstream G six fifty"],
+["Private Jets", "Falcon 7X", "2005", "Can you see the engine tucked into the base of the tail?", [["photos/Dassault_Falcon_7X0.jpg"]], "Dassault Falcon seven X"],
+["Private Jets", "Falcon 8X", "2015", "Look at the plane from below. Can you spot the blue tips on the wings?", [["photos/Dassault_Falcon_7X1.jpg"]], "Dassault Falcon eight X"],
+["Private Jets", "Citation X", "1993", "See how the wings sweep back toward the engines?", [["photos/Cessna_Citation_X0.jpg"], ["photos/Cessna_Citation_X1.jpg"]], "Cessna Citation ten"],
+["Private Jets", "Phenom 300", "2008", "Look for the little upturned tip on the near wing.", [["photos/Embraer_Phenom_3000.jpg"]], "Embraer Phenom three hundred"],
+["Private Jets", "HondaJet", "2003", "Can you find the red jet and the blue jet flying together?", [["photos/Honda_HA-420_HondaJet0.jpg"]], "Honda Jet"]
 ]

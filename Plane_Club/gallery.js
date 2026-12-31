@@ -43,7 +43,7 @@ function stopVoice(){
 function choose(c,keepVoice=false){
  if(!keepVoice)stopVoice()
  plane=c
- $('make').textContent=({'Passenger jets':'Passenger jet','Propeller planes':'Propeller plane','WWII Military':'World War II','Modern Military':'Modern military'})[c[0]]||c[0];$('model').textContent=c[1]
+ $('make').textContent=({'Passenger jets':'Passenger jet','Propeller planes':'Propeller plane','WWII Military':'World War II','Modern Military':'Modern military','Private Jets':'Private jet'})[c[0]]||c[0];$('model').textContent=c[1]
  $('years').textContent='First flight · '+c[2]
  $('hint').textContent=c[3]
  document.querySelectorAll('.tile').forEach(t=>pressed(t.id,t.id==='plane'+planes.indexOf(c)))
