@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plane Club</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3f7;color:#162f49;font:17px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+button,select{font:inherit;font-weight:700;color:inherit;background:white;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;min-height:48px;padding:0 16px}
+button:active{filter:brightness(.92)}
+:focus-visible{outline:4px solid #ec891f;outline-offset:1px}
+.row,#listen{display:flex;align-items:center;gap:12px}
+
+main{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - var(--bar-height));height:calc(100dvh - var(--bar-height));min-height:470px}
+aside,article{min-width:0;min-height:0}
+aside{display:flex;flex-direction:column;border-right:1px solid #d5e0e9}
+.row{justify-content:space-between}
+aside>.row{padding:16px 20px 8px}
+select{border:1px solid #cddae5;max-width:65%}
+#count{color:#47617b;font-weight:600}
+#list{overflow-y:auto;padding:0 20px 24px;-webkit-overflow-scrolling:touch}
+h2{font-size:23px;margin:16px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{padding:0;overflow:hidden;box-shadow:0 2px 4px #17345118;position:relative;font-size:16px}
+.tile[aria-pressed=true]{box-shadow:0 0 0 4px #007c77;color:#006963}
+.tile[aria-pressed=true]:after{content:'✓';position:absolute;top:6px;right:6px;background:#007c77;color:white;border:2px solid white;border-radius:50%;width:24px;line-height:24px}
+.tile img{display:block;width:100%;aspect-ratio:1.49;object-fit:cover}
+.tile span{display:grid;place-items:center;min-height:42px;padding:4px}
+article{background:white;display:flex;flex-direction:column;padding:22px 6%;gap:14px;overflow:auto}
+#make{color:#00726d;font-weight:800;font-size:21px}
+#model{font-size:clamp(32px,4vw,54px);letter-spacing:-1px;margin:2px 0}
+#years{font-size:21px;color:#47617b;font-weight:600}
+#heart{background:#eef3f7;font-size:34px;width:60px;height:60px;border-radius:50%;padding:0;flex:none}
+#heart[aria-pressed=true]{background:#ffe4ea;color:#b42b51}
+#picture{flex:1;min-height:150px;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;background:#f3f6f8;border-radius:20px;position:relative}
+#picture img{position:absolute;width:100%;height:100%;object-fit:contain}
+#pager{justify-content:center;gap:22px;font-weight:700}
+#pager button{background:#e8eff5;font-size:27px;width:64px}
+#pager[hidden]{display:none}
+#listen{justify-content:center;background:#00766f;color:white;font-size:23px;min-height:64px;border-radius:18px}
+footer{text-align:center;font-size:14px;padding:14px}a{color:#365572}
+@media(max-height:690px){article{padding:14px 5%;gap:9px}#listen{min-height:54px}#model{font-size:33px}}
+@media(max-width:870px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){main{display:flex;flex-direction:column-reverse;min-height:640px}article{height:57%;padding:8px 14px;gap:6px}aside{height:43%}#model{font-size:25px}#make,#years{font-size:16px}#picture{min-height:115px}#listen{min-height:48px}aside>.row{padding:6px 12px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#hint{font-size:19px;font-weight:600;line-height:1.35;text-align:center;padding:10px 12px;border-radius:14px;background:#e3f4ff}
+.tile img{object-fit:contain;background:#edf6fb}
+#model{font-size:clamp(29px,3.6vw,48px)}
+@media(max-width:650px){#hint{padding:3px;font-size:15px}#model{font-size:22px}main{min-height:740px}.tile{font-size:14px}}
+</style><link rel="stylesheet" href="../navigation.css"></head>
+<body>
+<header class="adventure-bar">
+<a class="home" href="../index.html" aria-label="Action Adventures home"><svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 11 12 1l11 10-2 2-1-1v10h-6v-7h-4v7H4V12l-1 1Z"/></svg></a>
+<h1>Plane Club</h1>
+<nav aria-label="Plane Club controls"><button id="all" aria-pressed="true">All planes</button><button id="saved" aria-pressed="false">♥ Favorites</button></nav>
+</header>
+
+<main><aside><div class="row"><select id="brands" aria-label="Plane type"><option value="">All types</option></select><span id="count"></span></div><div id="list"></div></aside>
+<article><div class="row"><div><div id="make"></div><h2 id="model"></h2><div id="years"></div></div><button id="heart" aria-label="Favorite"></button></div>
+<button id="picture" aria-label="Next photo"><img id="big" alt=""></button>
+<div class="row" id="pager"><button id="prev" aria-label="Previous photo">←</button><span id="position"></span><button id="next" aria-label="Next photo">→</button></div>
+<div id="hint"></div><button id="listen"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="white" d="M2 10H8L15 4V26L8 20H2Z"/><path fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" d="M19 10Q24 15 19 20M23 5Q33 15 23 25"/></svg><span id="label">Read aloud</span></button></article></main>
+<footer><a href="credits.html">Photos and first flights</a></footer>
+<script src="planes.js"></script><script src="gallery.js"></script></body></html>
