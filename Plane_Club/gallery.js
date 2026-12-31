@@ -22,7 +22,10 @@ function browse(reset=true){
   for(const c of group){
    const tile=document.createElement('button'),img=new Image(),name=document.createElement('span')
    tile.className='tile';tile.id='plane'+planes.indexOf(c);tile.setAttribute('aria-label',key(c))
-   img.alt='';img.loading='lazy';img.src=c[4][0][0];name.textContent=c[1]
+   img.alt='';img.loading='lazy';const fullPhoto=c[4][0][0]
+   img.onerror=()=>{img.onerror=null;img.src=fullPhoto}
+   img.src=fullPhoto.replace(/^photos\//,'thumbnails/')
+   name.textContent=c[1]
    tile.append(img,name);tile.onclick=()=>choose(c);grid.append(tile)
    pressed(tile.id,c===plane)
   }
