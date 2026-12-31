@@ -43,8 +43,8 @@ function stopVoice(){
 function choose(c,keepVoice=false){
  if(!keepVoice)stopVoice()
  plane=c
- $('make').textContent=({'Passenger jets':'Passenger jet','Propeller planes':'Propeller plane','WWII Military':'World War II','Modern Military':'Modern military','Private Jets':'Private jet'})[c[0]]||c[0];$('model').textContent=c[1]
- $('years').textContent='First flight · '+c[2]
+ $('make').textContent=({'Passenger jets':'Passenger jet','Propeller planes':'Propeller plane','WWII Military':'World War II','Modern Military':'Modern military','Early Military Jets':'Early military jet','Private Jets':'Private jet'})[c[0]]||c[0];$('model').textContent=c[1]
+ $('years').textContent='First flight · '+c[2]+(c[6]?' · '+c[6]:'')
  $('hint').textContent=c[3]
  document.querySelectorAll('.tile').forEach(t=>pressed(t.id,t.id==='plane'+planes.indexOf(c)))
  updateHeart();showPhoto(0)
@@ -68,7 +68,7 @@ $('saved').onclick=()=>{onlySaved=true;browse();const first=planes.find(c=>favor
 $('listen').onclick=()=>{
  if(voice){stopVoice();return}
  if(!window.speechSynthesis){$('label').textContent='Voice unavailable';return}
- const u=new SpeechSynthesisUtterance(plane[5]+'. First flight in '+plane[2]+'. '+plane[3])
+ const u=new SpeechSynthesisUtterance(plane[5]+(plane[6]?', '+plane[6]:'')+'. First flight in '+plane[2]+'. '+plane[3])
  voice=u;u.lang='en-US';u.rate=.86
  u.onend=()=>{if(voice===u)stopVoice()}
  u.onerror=()=>{if(voice===u){voice=null;$('label').textContent='Try again'}}
