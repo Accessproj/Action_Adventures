@@ -47,7 +47,8 @@ function choose(c,keepVoice=false){
  if(!keepVoice)stopVoice()
  car=c
  $('make').textContent=c[0];$('model').textContent=c[1]
- $('years').textContent=c[2] ? c[2].replace('-',' – ')+(c[2].includes('-')?'':' – '+new Date().getFullYear()) : ''
+ const [start,end]=c[2].split('-')
+ $('years').textContent=start ? (start===end ? start : start+' – '+(end||new Date().getFullYear())) : (c[5]||'')
  document.querySelectorAll('.tile').forEach(t=>pressed(t.id,t.id==='car'+cars.indexOf(c)))
  updateHeart();showPhoto(0)
 }
@@ -70,7 +71,9 @@ $('saved').onclick=()=>{onlySaved=true;browse();const first=cars.find(c=>favorit
 $('listen').onclick=()=>{
  if(voice){stopVoice();return}
  if(!window.speechSynthesis){$('label').textContent='Voice unavailable';return}
- const u=new SpeechSynthesisUtterance(key(car)+(car[2]?', from '+$('years').textContent.replace(' – ',' to '):'')+'.')
+ const years=$('years').textContent
+ const dates=!car[2] ? (years?'. '+years:'') : years.includes(' – ') ? ', from '+years.replace(' – ',' to ') : ', in '+years
+ const u=new SpeechSynthesisUtterance(key(car)+dates+'.')
  voice=u;u.lang='en-US';u.rate=.86
  u.onend=()=>{if(voice===u)stopVoice()}
  u.onerror=()=>{if(voice===u){voice=null;$('label').textContent='Try again'}}
