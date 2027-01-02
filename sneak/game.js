@@ -139,12 +139,17 @@ function sound(x,z,radius=9){
   if(Math.hypot(p.x-x,p.z-z)<reach*(clear(p.x,p.z,x,z)?1:.73))investigate(p,x,z)
  }
 }
+const clues=[];
 function cabinet(x,z,item){
  solid(x,z,1.65,.85,.94,wood);shape(x,.98,z,1.8,.11,1,cream);
  const dir=z<0?1:-1,drawer=shape(x,.68,z+dir*.44,1.5,.42,.1,0xeaa16a),handle=shape(x,.68,z+dir*.52,.43,.08,.11,ink);
  dynamic.push(drawer,handle);let open=false;
+ function setOpen(value){
+  open=value;drawer.position.z=z+dir*(open?.76:.44);handle.position.z=z+dir*(open?.84:.52)
+ }
+ clues.push({kind:'drawer',x,z:z+dir*.76,dir,open:()=>open,close:()=>{setOpen(false);return true}});
  action(x,z,()=>open?'Close drawer':'Open drawer',()=>{
- fx('drawer');open=!open;for(const m of [drawer,handle])m.position.z+=dir*(open?.32:-.32);
+ fx('drawer');setOpen(!open);
  if(open&&item&&!state.items.includes(item)){fx('find');state.items.push(item);say('Found '+item+'!');save()}else say(open?'Empty drawer':'Drawer closed');
  if(!state.quiet)sound(x,z,5)
  })
@@ -156,12 +161,15 @@ for(const [x,z] of [[-8,2.3],[2,8.25],[8,2.25],[-8,8.25]]){
  hideAt(x,z,'Hide inside','slats',x,z-.64,1.24,0)
 }
 const bed=solid(-8,-.85,1.5,3.4,.47,wood);bed.scale.y=.1;bed.position.y=.42;shape(-8,.58,-.85,1.55,.27,3.4,cream);shape(-8,.76,-.45,1.6,.21,2.55,red);shape(-8,.8,-2,1.2,.3,.57,cream,scene,ball);
-solid(0,2,3,.95,.58,blue);shape(0,.86,2.4,3,.82,.3,blue);
+solid(0,2,3,.95,.37,blue);shape(0,.86,2.4,3,.82,.3,blue);
 for(const x of [-1.4,1.4])shape(x,.67,2,.3,.6,1,blue);
 solid(0,-2.3,3,.7,.62,wood);shape(0,1.45,-2.3,2.5,1.45,.2,ink);
 const screen=shape(0,1.45,-2.18,2.3,1.27,.05,0x102039);
-function television(){fx('tv');screen.material=new T.MeshBasicMaterial({color:0x58ddff});sound(0,-2);say('TV on! Footsteps heading to the lounge.');setTimeout(()=>screen.material=mats.get(0x102039),7000)}
-action(0,-2,()=>'Turn on TV',television);
+const channel=viewMap.clone();channel.repeat.set(.72,.82);
+const broadcast=new T.MeshBasicMaterial({map:channel});
+let tvTime=0;
+function television(){fx('tv');tvTime=7;sound(0,-2);say('Volume up! The TV can be heard nearby.')}
+action(0,-2,()=>screen.material===broadcast?'Turn up TV':'Turn on TV',television);
 solid(4,-2.25,1.3,1.15,2.4,cream);shape(4,1.6,-1.66,1.3,.05,.1,ink);shape(4.42,1,-1.62,.09,.63,.1,ink);
 action(4,-2,()=>'Ring timer',()=>{fx('timer');sound(4,-2);say('Ding!')});
 for(let j=0;j<4;j++){shape(-4,.3+j*.45,8.48,1.6,.1,.65,wood);for(let k=0;k<7;k++)shape(-4.65+k*.2,.52+j*.45,8.5,.16,.33,.45,[red,blue,gold][(j+k)%3])}
@@ -177,11 +185,17 @@ action(6,8,()=>'Ride out',()=>{if(state.mode==='Free Play'||state.items.includes
 // Sliding study door. Replan patrols when the passage changes.
 const panel=solid(-6,3,2,.14,2.85,wood,true),door=walls[walls.length-1];
 const pulls=[-.1,.1].map(d=>shape(-5.3,1.2,3+d,.12,.31,.1,gold));
-action(-6,3,()=>door.x===-6?'Open study':'Close study',()=>{
- if(Math.abs(state.z-3)<.38||family.some(p=>Math.abs(p.z-3)<.38&&p.x< -4.7)){say('Give the door some room');return}
+function slide(){
+ if([state,...family].some(p=>p&&Math.abs(p.z-3)<.39&&p.x< -4.7))return false;
  const shift=door.x===-6?-2:2;
- fx('door');door.x+=shift;panel.position.x=door.x;for(const m of pulls)m.position.x+=shift;
+ door.x+=shift;panel.position.x=door.x;for(const m of pulls)m.position.x+=shift;
  for(const p of family)if(p.steps.length)navigate(p,...p.steps.at(-1));
+ return true
+}
+clues.push({kind:'study door',x:-6,z:3,open:()=>door.x!==-6,close:slide});
+action(-6,3,()=>door.x===-6?'Open study':'Close study',()=>{
+ if(!slide()){say('Give the door some room');return}
+ fx('door');
  if(!state.quiet)sound(-6,3,6)
 });
 // North wing. The three passages line up with the striped runners.
@@ -305,8 +319,8 @@ function lamp(x,y,z){
 lamp(-8.26,.94,3.65);lamp(1.98,0,-2.25);
 for(let j=0;j<4;j++)shape(-8.25,.96+j*.065,4.21,.61,.061,.44,[ink,red,cream,blue][j]).rotation.y=.1*j;
 for(const s of [-1,1]){
- shape(.67*s,.65,1.94,1.29,.22,.88,0x4b8392,scene,ball);
- const pillow=shape(.98*s,.97,2,.55,.53,.24,s===1?0xc07645:cream,scene,ball);pillow.rotation.z=s*.27
+ shape(.67*s,.44,1.94,1.29,.22,.88,0x4b8392,scene,ball);
+ const pillow=shape(.98*s,.8,2,.55,.53,.24,s===1?0xc07645:cream,scene,ball);pillow.rotation.z=s*.27
 }
 for(let j=0;j<8;j++)shape(-8,.87,-1.5+j*.29,1.58,.025,.036,cream);
 for(const x of [-8.64,-7.36])for(const z of [-2.35,.62])shape(x,.24,z,.11,.48,.11,wood);
@@ -360,6 +374,14 @@ for(const [r,c,y] of [[.75,ink,2.27],[.66,cream,2.27]]){
 for(let j=0;j<12;j++)shape(4.65+.27*Math.sin(j*Math.PI/6),2.27+.27*Math.cos(j*Math.PI/6),2.79,.033,.034,.02,ink);
 shape(4.65,2.38,2.78,.025,.25,.02,ink);shape(4.56,2.27,2.78,.2,.032,.02,ink);
 
+// Kitchen hob, soup pot and spoon
+shape(5.68,1.05,-2.17,.74,.04,.6,ink);
+round(5.68,1.1,-2.15,.49,.06,red);
+round(5.68,1.22,-2.15,.51,.23,0x587783);
+round(5.68,1.34,-2.15,.46,.012,0xe59035);
+for(const x of [5.39,5.97])shape(x,1.26,-2.15,.16,.06,.11,ink);
+const spoon=shape(5.68,1.48,-2.15,.036,.45,.036,wood);
+dynamic.push(spoon);
 // Bake fixed boxes and spheres into instanced batches to reduce iPad draw calls.
 for(const b of blocks){
  if(b===door)continue;
@@ -467,7 +489,7 @@ function actor(name,route,color,hair){
  const mark=shadow(0,0,dog?.86:1.05,dog?1.22:.83);
  function render(){
   g.updateMatrixWorld(true);parts.forEach(([m],i)=>mesh.setMatrixAt(i,m.matrixWorld));mesh.instanceMatrix.needsUpdate=true;
-  mark.position.set(g.position.x,.056,g.position.z);mark.rotation.z=g.rotation.y
+  mark.position.set(g.position.x,.056,g.position.z-body.position.z);mark.rotation.z=g.rotation.y
  }
  family.push({g,name,route,legs,dog,tail,arms,eyes,ears,head,body,render})
 }
@@ -484,26 +506,33 @@ function pose(p,t,dt,moved){
  const sniff=dog&&!p.steps.length&&!p.visible;
  body.position.y=(dog?.43:.88)+.026*Math.abs(swing)+.004*Math.sin(t*3+p.n);
  body.rotation.y=-.058*swing;
+ body.position.z=-.68*p.sit;
+ body.position.y-=.36*p.sit;
  for(const {hip,knee,foot,sign,end} of p.legs){
   const lift=Math.max(0,sign*Math.cos(p.phase))*p.gait;
   const bend=(end===1?-.54:.52)*lift;
   hip.rotation.x=-sign*swing*(dog?.61:.385)-bend*.5;
-  knee.rotation.x=bend;foot.rotation.x=-hip.rotation.x-bend
+  hip.rotation.x-=1.53*p.sit;knee.rotation.x=bend+1.53*p.sit;foot.rotation.x=-hip.rotation.x-bend
  }
  for(const {arm,elbow,s} of p.arms){
   arm.rotation.x=s*swing*.34+.03*Math.sin(t*2);
-  elbow.rotation.x=-.18-.25*Math.abs(swing)-(p.visible?.47:0)
+  elbow.rotation.x=-.18-.25*Math.abs(swing)-(p.visible?.47:0);
+  arm.rotation.x-=p.sit*.72;elbow.rotation.x-=p.sit*.45;
+  if(s===1){
+   arm.rotation.x-=p.stir*(1.53+.12*Math.sin(t*4));elbow.rotation.x-=p.stir*.66;
+   arm.rotation.z=.115+p.stir*(.08+.17*Math.cos(t*4))
+  }
  }
  head.rotation.y=p.look;
  head.rotation.x=sniff?.83+Math.sin(t*7)*.11:p.visible?(dog?-.38:.18):.035*Math.sin(t*2);
- head.position.y=dog?(sniff?-.074:.17):.66;
+ head.rotation.x+=p.stir*.39;head.position.y=dog?(sniff?-.074:.17):.66;
  head.rotation.z=dog&&p.notice>0?.26:-.024*swing;
  p.ears.forEach(e=>e.rotation.x=.16*Math.sin(2*p.phase)*p.gait+(p.notice>0?-.43:0));
  p.tail.rotation.y=Math.sin(t*(p.visible||p.task==='treat'?14:6))*.64;
  p.eyes.forEach(e=>e.scale.y=(t+p.route[0])%3.9<.115?.09:1);
  p.g.position.set(p.x,0,p.z);p.render()
 }
-actor('Mom',[2,8,7,1,0,1],0xad4289,0x592d23);actor('Dad',[3,4,5,2,1,4],0x32937b,0x382926);actor('Pip',[4,1,7,6,0,1,2,5],gold,wood);
+actor('Mom',[2,8,7,1,0,1],0xad4289,0x592d23);actor('Dad',[1,4,3,5,2,1],0x32937b,0x382926);actor('Pip',[4,1,7,6,0,1,2,5],gold,wood);
 function blocked(x,z,r=.24){return blocks.some(b=>Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)}
 function clear(x,z,a,b,list=walls){
  const n=Math.ceil(Math.hypot(a-x,b-z)*14);
@@ -515,7 +544,7 @@ function path(p,x,z){
  const q=[[Math.round(p.x*2)/2,Math.round(p.z*2)/2,null]],seen=new Set();let best=q[0],dist=Infinity;
  for(let i=0;i<q.length;i++){
  const cell=q[i],[a,b]=cell,d=Math.hypot(a-x,b-z);
- if(d<dist){dist=d;best=cell}if(d<.51)break;
+ if(d<dist){dist=d;best=cell}if(d<(p.task==="patrol"&&!p.dog?.1:.51))break;
  for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){
  const u=a+dx,v=b+dz,k=u+','+v;
  if(Math.abs(u)>8.6||v< -8.6||v>8.6||seen.has(k)||blocked(u,v))continue;
@@ -544,11 +573,65 @@ function investigate(p,x,z,task='listen'){
  p.task=task;p.target=[x,z];p.notice=p.dog?.21:.4;p.wait=p.dog?3.2:2.6;
  navigate(p,x,z)
 }
+// Position, time spent there, and what the parent faces.
+const schedule={
+ Mom:[[6,-1.5,16,6,-2.2],[4,-1,4,4,-2],[6.5,0,5,8,0],[6,-6,5,4,-8],[0,-6,3,0,-8],[0,0,3,0,-2],[-6,0,5,-6,-2],[0,0,2,6,0]],
+ Dad:[[0,1,21,0,-2],[0,6,4,0,8],[-6,6,4,-6,8],[-6,5,3,-6,3],[6,6,6,8,5],[6,0,4,4,-2],[0,0,2,0,2]]
+};
+function resumeJob(p){
+ const job=schedule[p.name][p.job];
+ p.task='patrol';p.target=null;p.clue=null;
+ navigate(p,job[0],job[1])
+}
+function routine(p,dt){
+ const list=schedule[p.name],job=list[p.job];
+ const atWork=p.task==='patrol'&&!p.steps.length&&Math.hypot(p.x-job[0],p.z-job[1])<.58;
+ const ready=atWork&&p.job===0&&Math.cos(p.g.rotation.y)<-.96;
+ const blend=(v,on)=>Math.max(0,Math.min(1,v+(on?1:-1)*dt*2.4));
+ p.sit=blend(p.sit,ready&&p.name==='Dad');
+ p.stir=blend(p.stir,ready&&p.name==='Mom');
+ if(p.task==='inspect'){
+  const c=p.clue;
+  if(!c.open()){p.task='search';p.wait=1.8;return}
+  if(p.steps.length||p.notice>0)return;
+  if(Math.hypot(p.x-c.x,p.z-c.z)<1.65&&c.close()){
+   if(Math.hypot(state.x-p.x,state.z-p.z)<6)fx(c.dir?'drawer':'door',.55);
+   p.task='search';p.wait=3.5;p.target=null
+  }else if((p.wait-=dt)<=0)resumeJob(p);
+  return
+ }
+ if(p.task==='patrol'||p.task==='listen'){
+  for(const c of clues){
+   if(!c.open()||family.some(q=>q.task==='inspect'&&q.clue===c))continue;
+   const dx=c.x-p.x,dz=c.z-p.z;
+   if(Math.hypot(dx,dz)>4.6||c.dir&&dz*c.dir>.15)continue;
+   if(Math.abs(angle(Math.atan2(dx,dz)-p.g.rotation.y-p.look))>1.08||!clear(p.x,p.z,c.x,c.z,high))continue;
+   p.clue=c;p.task='inspect';p.target=[c.x,c.z];p.notice=.55;p.wait=2.5;
+   navigate(p,c.x,c.z+(c.dir||Math.sign(p.z-c.z)||1)*.85);
+   say(p.name+' noticed the open '+c.kind+'!',2.3);return
+  }
+ }
+ if(p.steps.length||p.visible||p.notice>0||p.task==='follow')return;
+ if(p.task!=='patrol'){if((p.wait-=dt)<=0)resumeJob(p);return}
+ if(!atWork){resumeJob(p);return}
+ if((p.remaining-=dt)<=0){
+  p.job=(p.job+1)%list.length;p.remaining=list[p.job][2];resumeJob(p)
+ }
+}
+
 function resetActors(){
+ tvTime=0;
+ for(const c of clues)if(c.open()&&c.kind==='drawer')c.close();
  family.forEach(p=>{
   const [x,z]=center(p.route[0]);
   Object.assign(p,{x,z,n:0,steps:[],wait:3,task:'patrol',target:null,notice:0,phase:0,gait:0,look:0,speed:0,memory:0,replan:0,visible:false});
-  p.g.rotation.y=-Math.PI/2;pose(p,0,0,0)
+  Object.assign(p,{job:0,remaining:0,clue:null,sit:0,stir:0});
+ if(!p.dog){
+  const [x,z,seconds]=schedule[p.name][0];
+  Object.assign(p,{x,z,remaining:seconds,sit:p.name==='Dad'?1:0,stir:p.name==='Mom'?1:0});
+  p.g.rotation.y=Math.PI
+ }else p.g.rotation.y=-Math.PI/2;
+ pose(p,0,0,0)
  })
 }
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -579,14 +662,18 @@ function observe(p,s,dt,easy,hard,free){
 function advance(p,dt,t,easy,hard){
  const dog=p.dog,watch=p.notice>0;
  p.notice-=dt;
- if(!p.steps.length&&!p.visible&&!watch&&(p.wait-=dt)<=0){
+ if(!dog)routine(p,dt);
+ if(p.sit>.08&&(p.task!=="patrol"||p.job!==0)){p.moved=0;return}
+ if(dog&&!p.steps.length&&!p.visible&&!watch&&(p.wait-=dt)<=0){
   p.task='patrol';p.target=null;p.n=(p.n+1)%p.route.length;
   navigate(p,...center(p.route[p.n]));p.wait=dog?1.65:2.7
  }
- const aim=p.steps[0]||p.target;
+ const busy=!dog&&p.task==='patrol'&&!p.steps.length;
+ const job=busy?schedule[p.name][p.job]:null;
+ const aim=p.steps[0]||(busy?[job[3],job[4]]:p.target);
  const turn=aim?angle(Math.atan2(aim[0]-p.x,aim[1]-p.z)-p.g.rotation.y):0;
  const look=p.visible?angle(Math.atan2(state.x-p.x,state.z-p.z)-p.g.rotation.y):
-  !p.steps.length?Math.sin(t*1.8+p.n)*(p.task==='patrol'?.47:.92):turn;
+  busy?.14*Math.sin(t*.98):!p.steps.length?Math.sin(t*1.8+p.n)*(p.task==='patrol'?.47:.92):turn;
  p.look+=(Math.max(-.87,Math.min(.87,look))-p.look)*Math.min(1,dt*7);
  const maxTurn=(dog?5.8:3.8)*dt;
  p.g.rotation.y+=Math.max(-maxTurn,Math.min(maxTurn,turn));
@@ -644,7 +731,7 @@ function menu(title,story,resume=false){
  else if(saved)button('Continue · '+saved.mode,()=>start(saved));
  for(const mode of ['Free Play','Easy','Normal','Hard'])button(mode,()=>start({mode,x:-5,z:1,yaw:.5,pitch:-.15,quiet:false,items:[]}))
 }
-function start(data){progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
+function start(data){if(door.x!==-6){door.x=-6;panel.position.x=-6;for(const m of pulls)m.position.x=-5.3}progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
 function play(){active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view()}
 function finish(win,ending){
  fx(win?'win':'caught');
@@ -712,8 +799,11 @@ function tick(dt,t){
   if(observe(p,s,dt,easy,hard,free))near=true;
   advance(p,dt,t,easy,hard);
   if(p.visible&&!p.dog)seen=p.name;
-  if(!free&&!p.dog&&p.task!=='patrol'&&!p.visible&&Math.hypot(p.x-s.x,p.z-s.z)<5)checking=p.name+(p.task==='listen'?' heard it':' searching')
+  if(!free&&!p.dog&&p.task!=='patrol'&&!p.visible&&Math.hypot(p.x-s.x,p.z-s.z)<5)checking=p.name+(p.task==='listen'?' heard it':p.task==='inspect'?' checking':' searching')
  }
+ tvTime-=dt;channel.offset.x=.14+.14*Math.sin(t*.36);
+ screen.material=tvTime>0||family[1].sit>.3?broadcast:mats.get(0x102039);
+ spoon.rotation.z=family[0].stir*.29*Math.cos(t*4);spoon.rotation.x=.38+family[0].stir*.24*Math.sin(t*4);
  separate();for(const p of family)pose(p,t,dt,p.moved);
  alert=Math.max(0,alert+dt*(seen?(hard?1.65:easy?.43:.85):-1));
  if(alert>=1){finish(false);return}
