@@ -18,22 +18,55 @@ function solid(x,z,w,d,h,c,wall=false){
  const m=shape(x,h/2,z,w,h,d,c),b={x,z,w:w/2,d:d/2,m};blocks.push(b);if(wall)walls.push(b);return m
 }
 function action(x,z,label,run,range=2){actions.push({x,z,label,run,range})}
-const rooms=['Bedroom','Lounge','Kitchen','Study','Hall','Garage'];
-const center=i=>[i%3*6-6,i<3?0:6];
+// Short synthesized effects, unlocked by the first gesture on iOS.
+let audio,muted=false,stride=0;
+try{muted=localStorage.getItem('sneakMute')==='yes'}catch{}
+function unlock(){
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio||muted)return;
+ if(!audio)audio=new Audio();
+ if(audio.state==='suspended')audio.resume()
+}
+document.addEventListener('pointerdown',unlock);
+document.addEventListener('keydown',unlock);
+function soundLabel(){$('mute').textContent=muted?'Sound off':'Sound on'}
+soundLabel();
+$('mute').onclick=()=>{muted=!muted;soundLabel();if(!muted){unlock();fx('find')}try{localStorage.setItem('sneakMute',muted?'yes':'no')}catch{}};
+function fx(type,level=1){
+ if(!audio||muted)return;
+ const [from,to,duration,wave,count=1]={
+ step:[125,38,.095,'sine'],drawer:[410,80,.16,'triangle'],find:[750,1380,.15,'sine'],
+ bark:[405,93,.15,'sawtooth',2],wash:[120,42,.24,'triangle',6],
+ tv:[230,680,.18,'triangle',3],caught:[300,67,.46,'triangle'],win:[440,1300,.37,'sine',2],
+ timer:[1400,1250,.22,'sine',2],door:[175,54,.32,'triangle']
+ }[type];
+ for(let i=0;i<count;i++){
+ const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*(duration+.04);
+ o.type=wave;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration);
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.11*level,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+ o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+duration+.01)
+ }}
+
+const rooms=['Bedroom','Lounge','Kitchen','Study','Hall','Garage','Laundry','Arcade','Garden room'];
+const center=i=>[i%3*6-6,i<3?0:i<6?6:-6];
 for(let i=0;i<6;i++){
  const [x,z]=center(i),color=[0x77bfbc,0xffcb82,0xa9d792,0xc8aedb,0xf5ae91,0x91b6ca][i];
  for(let j=0;j<12;j++)shape(x,-.05,z-2.75+j*.5,6,.1,.495,i===5?0x98a2ac:j%2?0xde9f67:0xe9ae78);
  shape(x,3.25,z,6,.12,6,cream);
  shape(x,3.1,z,1.15,.15,.65,gold);shape(x,3,z,1,.08,.54,0xffffff);
  const side=i<3?-1:1,end=z+3*side;
- solid(x,end,6,.16,3.2,color,true);
+ if(i<3){
+ solid(x-.94,end,4.12,.16,3.2,color,true);
+ solid(x+2.86,end,.28,.16,3.2,color,true)
+ }else solid(x,end,6,.16,3.2,color,true);
  if(i!==5){
- shape(x,1.77,end-side*.1,2.8,1.75,.06,cream);
- shape(x,1.77,end-side*.15,2.6,1.55,.06,0x79d5ff);
- shape(x+.78,2.18,end-side*.19,.43,.43,.05,gold,scene,ball);
- for(let j=-2;j<=2;j++)shape(x+j*.49,1.18,end-side*.2,.63,.52+.21*Math.cos(j*4),.06,0x51a975,scene,ball);
- shape(x,1.8,end-side*.25,.08,1.65,.06,cream);shape(x,1.67,end-side*.25,2.7,.08,.06,cream);
- shape(x,.93,end-side*.22,3,.12,.42,wood);
+ const offset=i<3?-.6:0;
+ shape(x+offset,1.77,end-side*.1,2.8,1.75,.06,cream);
+ shape(x+offset,1.77,end-side*.15,2.6,1.55,.06,0x79d5ff);
+ shape(x+offset+.78,2.18,end-side*.19,.43,.43,.05,gold,scene,ball);
+ for(let j=-2;j<=2;j++)shape(x+offset+j*.49,1.18,end-side*.2,.63,.52+.21*Math.cos(j*4),.06,0x51a975,scene,ball);
+ shape(x+offset,1.8,end-side*.25,.08,1.65,.06,cream);shape(x+offset,1.67,end-side*.25,2.7,.08,.06,cream);
+ shape(x+offset,.93,end-side*.22,3,.12,.42,wood);
  }
  if(i%3!==1)solid(x+(i%3?3:-3),z,.16,6,3.2,color,true);
  for(const s of [-1,1]){
@@ -50,13 +83,13 @@ function cabinet(x,z,item){
  const dir=z<0?1:-1,drawer=shape(x,.68,z+dir*.44,1.5,.42,.1,0xeaa16a),handle=shape(x,.68,z+dir*.52,.43,.08,.11,ink);
  let open=false;
  action(x,z,()=>open?'Close drawer':'Open drawer',()=>{
- open=!open;for(const m of [drawer,handle])m.position.z+=dir*(open?.32:-.32);
- if(open&&item&&!state.items.includes(item)){state.items.push(item);say('Found '+item+'!');save()}else say(open?'Empty drawer':'Drawer closed');
+ fx('drawer');open=!open;for(const m of [drawer,handle])m.position.z+=dir*(open?.32:-.32);
+ if(open&&item&&!state.items.includes(item)){fx('find');state.items.push(item);say('Found '+item+'!');save()}else say(open?'Empty drawer':'Drawer closed');
  if(!state.quiet)sound(x,z)
  })
 }
 cabinet(-6,-2.32,'helmet');cabinet(6,-2.32,'bike key');cabinet(-6,8.32,'remote');cabinet(0,8.32,null);
-for(const [x,z] of [[-8,2.3],[2,8.25],[8,-2.25],[-8,8.25]]){
+for(const [x,z] of [[-8,2.3],[2,8.25],[8,2.25],[-8,8.25]]){
  solid(x,z,1.48,1,2.45,wood);
  for(const s of [-1,1]){shape(x+s*.36,1.24,z-Math.sign(z)*.51,.66,2.3,.07,0xce8857);shape(x+s*.13,1.2,z-Math.sign(z)*.58,.09,.16,.1,gold)}
  action(x,z,()=>hidden?'Step out':'Hide inside',()=>{hidden=!hidden;say(hidden?'Hidden • Tap Step out to leave':'Back out')})
@@ -66,10 +99,10 @@ solid(0,2,3,.95,.58,blue);shape(0,.86,2.4,3,.82,.3,blue);
 for(const x of [-1.4,1.4])shape(x,.67,2,.3,.6,1,blue);
 solid(0,-2.3,3,.7,.62,wood);shape(0,1.45,-2.3,2.5,1.45,.2,ink);
 const screen=shape(0,1.45,-2.18,2.3,1.27,.05,0x102039);
-function television(){screen.material=new T.MeshBasicMaterial({color:0x58ddff});sound(0,-2);say('TV on! Footsteps heading to the lounge.');setTimeout(()=>screen.material=mats.get(0x102039),7000)}
+function television(){fx('tv');screen.material=new T.MeshBasicMaterial({color:0x58ddff});sound(0,-2);say('TV on! Footsteps heading to the lounge.');setTimeout(()=>screen.material=mats.get(0x102039),7000)}
 action(0,-2,()=>'Turn on TV',television);
 solid(4,-2.25,1.3,1.15,2.4,cream);shape(4,1.6,-1.66,1.3,.05,.1,ink);shape(4.42,1,-1.62,.09,.63,.1,ink);
-action(4,-2,()=>'Ring timer',()=>{sound(4,-2);say('Ding!')});
+action(4,-2,()=>'Ring timer',()=>{fx('timer');sound(4,-2);say('Ding!')});
 for(let j=0;j<4;j++){shape(-4,.3+j*.45,8.48,1.6,.1,.65,wood);for(let k=0;k<7;k++)shape(-4.65+k*.2,.52+j*.45,8.5,.16,.33,.45,[red,blue,gold][(j+k)%3])}
 solid(-4,8.5,1.6,.65,.3,wood);
 shape(6,1.4,8.86,4.8,2.8,.1,ink);
@@ -86,26 +119,104 @@ const pulls=[-.1,.1].map(d=>shape(-5.3,1.2,3+d,.12,.31,.1,gold));
 action(-6,3,()=>door.x===-6?'Open study':'Close study',()=>{
  if(Math.abs(state.z-3)<.38||family.some(p=>Math.abs(p.z-3)<.38&&p.x< -4.7)){say('Give the door some room');return}
  const shift=door.x===-6?-2:2;
- door.x+=shift;panel.position.x=door.x;for(const m of pulls)m.position.x+=shift;
+ fx('door');door.x+=shift;panel.position.x=door.x;for(const m of pulls)m.position.x+=shift;
  for(const p of family)if(p.steps.length)path(p,...p.steps.at(-1));
  if(!state.quiet)sound(-6,3)
 });
+// North wing. The three passages line up with the striped runners.
+for(let i=0;i<3;i++){
+ const x=i*6-6,c=[0x92cedf,0xa796db,0x91cca0][i];
+ solid(x,-9,6,.16,3.2,c,true);
+ shape(x,-.05,-6,6,.1,6,0xeed4ac);
+ shape(x,3.25,-6,6,.12,6,cream);
+ shape(x,3.1,-6,1.4,.13,.7,cream);
+ shape(x,.01,-6,4,.02,3,[blue,red,0x368669][i]);
+ for(const j of [-1,1]){
+  shape(x,.025,-6+j*1.3,4,.01,.09,cream);
+  if(i<2)solid(x+3,-6+j*2,.16,2,3.2,c,true);
+ }
+ if(i!==1)solid(x+(i?3:-3),-6,.16,6,3.2,c,true);
+ shape(x+1.92,.03,-3,1.38,.04,2,gold);
+ shape(x+1.92,2.87,-3,1.74,.66,.2,c);
+}
+for(const x of [-8.2,-6.9]){
+ solid(x,-8.18,1.23,1.32,1.48,cream);
+ for(const [z,w,col] of [[-7.49,.92,ink],[-7.43,.72,blue]])shape(x,.67,z,w,w,.14,col,scene,ball);
+ shape(x,1.27,-7.48,.83,.17,.08,ink)
+}
+action(-7.5,-7.5,()=>'Spin cycle',()=>{fx('wash');sound(-7,-7);say('The washer rattles!')});
+function exitDoor(x,c){
+ shape(x,1.32,-8.85,2.18,2.65,.12,cream);
+ shape(x,1.26,-8.74,1.95,2.52,.12,c);
+ shape(x,1.84,-8.66,1.49,.9,.06,0x92ddff);
+ shape(x,1.6,-8.61,1.49,.4,.05,0x63b86a);
+ shape(x+.68,1,-8.57,.2,.2,.19,gold,scene,ball)
+}
+exitDoor(-4.9,blue);exitDoor(6,0x26735b);
+shape(-4.9,1.15,-8.56,2.06,.18,.15,wood);
+const crank=new T.Group();scene.add(crank);shape(-4,1.48,8.06,.7,.12,.12,gold,crank);shape(-3.7,1.34,8.06,.12,.34,.12,gold,crank);shape(-3.7,1.2,7.94,.14,.14,.32,ink,crank);
+action(-4,8,()=>'Take crank',()=>{
+ if(!state.items.includes('crank'))state.items.push('crank');
+ fx('find');say('Brass crank • Fits the laundry bolt');save()
+});
+action(-4.9,-8.5,()=>'Turn bolt',()=>{
+ if(state.items.includes('crank')||state.mode==='Free Play')finish(true,'Ben slips out through the laundry door and meets his friends in the alley.');
+ else say('Missing crank. Look on the study bookshelf.')
+});
+for(const x of [4,8]){
+ solid(x,-8,.85,.85,.76,wood);
+ for(let j=0;j<7;j++){
+ const leaf=shape(x+.31*Math.sin(j),1.26,-8+.3*Math.cos(j),.39,1.55,.36,j%2?0x358559:0x68b64d,scene,ball);
+ leaf.rotation.z=-.59*Math.sin(j)
+ }}
+const colors=[red,gold,blue],names=['Red','Yellow','Blue'];
+const pattern=[2,0,1];
+for(let j=0;j<3;j++){
+ const x=(j-1)*1.5;
+ solid(x,-8.18,1.36,1.1,2.23,ink);
+ shape(x,1.55,-7.6,1.13,.95,.1,colors[pattern[j]]);
+ for(let k=0;k<=j;k++)shape(x+(k-j/2)*.26,1.55,-7.52,.15,.15,.05,cream,scene,ball);
+ shape(x,1,-7.54,1.2,.15,.32,colors[j])
+}
+action(0,-7.5,()=>'Read clue',()=>say('Garden lock • Blue, red, yellow.\nPress the colors in order.',5),3);
+let progress=0;
+const lamps=colors.map((c,j)=>shape(5.6+.4*j,2.82,-8.66,.25,.19,.1,ink));
+function lights(){lamps.forEach((m,j)=>m.material=mats.get(j<progress?gold:ink))}
+action(6,-8.5,()=>'Garden lock',()=>{
+ if(state.mode==='Free Play')return finish(true,'Ben steps into the garden.');
+ menu('Garden lock','Copy the arcade screens from left to right.',true);
+ const status=()=>{$('story').textContent='Copy the arcade screens from left to right. '+progress+' of 3 correct.'};
+ status();
+ names.forEach((name,j)=>button(name,()=>{
+ if(pattern[progress]!==j){progress=0;lights();fx('caught');$('story').textContent='Try again. Check the arcade next door.';return}
+ progress++;lights();fx('find');status();
+ if(progress===3)finish(true,'Ben opens the garden door. His friends wave from the other side of the hedge!')
+ }))
+});
+
 const family=[];
 function actor(name,route,color,hair){
- const g=new T.Group(),dog=name==='Pip',legs=[];
+ const g=new T.Group(),dog=name==='Pip',legs=[],arms=[],eyes=[];
  scene.add(g);
  const part=(x,y,z,w,h,d,c,round=false)=>shape(x,y,z,w,h,d,c,g,round?ball:cube);
  part(0,1,0,.62,.76,.46,color,true);part(0,1.59,0,.56,.59,.53,0xffbe89,true);part(0,1.8,-.05,.61,.35,.57,hair,true);
  for(const s of [-1,1]){
- legs.push(part(.14*s,.36,0,.22,.71,.26,ink));
- part(.34*s,1,0,.15,.63,.24,color,true);part(.11*s,1.6,.245,.058,.075,.06,ink,true);
+ const leg=new T.Group();leg.position.set(.14*s,.71,0);g.add(leg);legs.push(leg);
+ shape(0,-.31,0,.2,.62,.23,ink,leg);shape(0,-.61,.05,.24,.17,.36,hair,leg,ball);
+ if(!dog){
+ const arm=new T.Group();g.add(arm);arms.push(arm);arm.position.set(.32*s,1.28,0);
+ shape(0,-.25,0,.19,.61,.23,color,arm,ball);shape(0,-.55,0,.16,.2,.16,0xffbe89,arm,ball)
+ }
+ eyes.push(part(.11*s,1.6,.245,.058,.075,.06,ink,true));
  if(dog||name==='Mom')part(.27*s,1.62,-.02,.15,.46,.36,hair,true)
  }
  part(0,1.46,.245,.14,.035,.04,ink);
  if(dog){g.scale.set(.68,.49,.8);part(0,.75,-.35,.58,.63,1,hair,true);part(0,1.48,.32,.27,.23,.27,ink,true);for(let s of [-1,1])legs.push(part(.14*s,.35,-.62,.19,.7,.2,hair))}
- family.push({g,name,route,legs,dog})
+ const tail=new T.Group();
+ if(dog){g.add(tail);tail.position.set(0,.91,-.74);shape(0,.22,-.28,.13,.13,.8,hair,tail,ball).rotation.x=.65}
+ family.push({g,name,route,legs,dog,tail,arms,eyes,phase:0})
 }
-actor('Mom',[2,1,0,1],0xad4289,0x592d23);actor('Dad',[3,4,5,4],0x32937b,0x382926);actor('Pip',[4,1,2,5],gold,wood);
+actor('Mom',[2,8,7,1,0,1],0xad4289,0x592d23);actor('Dad',[3,4,5,2,1,4],0x32937b,0x382926);actor('Pip',[4,1,7,6,0,1,2,5],gold,wood);
 function blocked(x,z,r=.24){return blocks.some(b=>Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)}
 function clear(x,z,a,b,list=walls){
  const n=Math.ceil(Math.hypot(a-x,b-z)*14);
@@ -120,7 +231,7 @@ function path(p,x,z){
  if(d<dist){dist=d;best=cell}if(d<.51)break;
  for(const [dx,dz] of [[.5,0],[-.5,0],[0,.5],[0,-.5]]){
  const u=a+dx,v=b+dz,k=u+','+v;
- if(Math.abs(u)>8.6||v< -2.6||v>8.6||seen.has(k)||blocked(u,v))continue;
+ if(Math.abs(u)>8.6||v< -8.6||v>8.6||seen.has(k)||blocked(u,v))continue;
  seen.add(k);q.push([u,v,cell])
  }}
  p.steps=[];while(best[2]){p.steps.unshift(best);best=best[2]}
@@ -141,17 +252,18 @@ function menu(title,story,resume=false){
  else if(saved)button('Continue · '+saved.mode,()=>start(saved));
  for(const mode of ['Free Play','Easy','Normal','Hard'])button(mode,()=>start({mode,x:-5,z:1,yaw:.5,pitch:-.15,quiet:false,items:[]}))
 }
-function start(data){state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Find your helmet and bike key. Check drawers!',4)}
+function start(data){progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
 function play(){active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view()}
-function finish(win){
+function finish(win,ending){
+ fx(win?'win':'caught');
  if(win){saved=null;try{localStorage.removeItem(slot)}catch{}}
  else{Object.assign(state,{x:-5,z:1,yaw:.5,pitch:-.15});save()}
- menu(win?'Made it!':'Spotted!',win?'Ben rolls out of the garage. His friends cheer as he joins the sunset race!':'Back to your bedroom. You kept your finds. Continue to try again.')
+ menu(win?'Made it!':'Spotted!',win?ending||'Ben rolls out of the garage. His friends cheer as he joins the sunset race!':'Back to your bedroom. You kept your finds. Continue to try again.')
 }
 function pause(){if(active){save();menu('Paused','Resume here or start a new adventure.',true)}}
 $('pause').onclick=pause;
 $('full').onclick=()=>{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{$('full').textContent='Use Home Screen'});else $('full').textContent='Add to Home Screen in Safari'};
-$('bag').onclick=()=>{if(!active)return;menu('Backpack',state.items.join(' • ')||'Empty. Search the drawers.',true);if(state.items.includes('remote'))button('Use TV remote',()=>{play();television()})};
+$('bag').onclick=()=>{if(!active)return;menu('Backpack',(state.items.join(' • ')||'Empty')+'\n\nLaundry   |   Arcade   |   Garden room\nBedroom   |   Lounge   |   Kitchen\nStudy   |   Hall   |   Garage\n\nBike • Helmet and key from drawers.\nLaundry • Find the study crank.\nGarden • Read the arcade screens.',true);if(state.items.includes('remote'))button('Use TV remote',()=>{play();television()})};
 $('quiet').onclick=()=>state.quiet=!state.quiet;
 $('use').onclick=()=>{if(hidden){hidden=false;say('Back out')}else if(focus)focus.run();else say('Move closer and face an object.')};
 const keys=new Set();let mx=0,mz=0,stickId,lookId,lx,lz;
@@ -185,9 +297,12 @@ function tick(dt,t){
  s.yaw+=(key('ArrowLeft')-key('ArrowRight'))*dt*2;s.pitch+=(key('ArrowUp')-key('ArrowDown'))*dt;
  const a=mx+key('KeyD')-key('KeyA'),b=mz+key('KeyS')-key('KeyW'),speed=(hidden?0:s.quiet?1.55:3.25)*dt/Math.max(1,Math.hypot(a,b)),c=Math.cos(s.yaw),u=Math.sin(s.yaw);
  const x=s.x+speed*(a*c+b*u),z=s.z+speed*(b*c-a*u);
+ const prevX=s.x,prevZ=s.z;
  if(!blocked(x,s.z))s.x=x;if(!blocked(s.x,z))s.z=z;
- view();focus=null;let best=.46;
- for(const o of actions){
+ stride+=Math.hypot(s.x-prevX,s.z-prevZ);
+ if(stride>.94){stride=0;fx('step',s.quiet?.16:.76)}
+ crank.visible=!s.items.includes("crank");view();focus=null;let best=.46;
+ for(const o of actions){if(o.label()==="Take crank"&&!crank.visible)continue;
  const dx=o.x-s.x,dz=o.z-s.z,d=Math.hypot(dx,dz),score=-(dx*u+dz*c)/d-.08*d;
  if(d<o.range&&score>best&&clear(s.x,s.z,o.x,o.z)){focus=o;best=score}
  }
@@ -197,16 +312,23 @@ function tick(dt,t){
  for(const p of family){
  if(p.steps.length){
  const [tx,tz]=p.steps[0],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*(p.dog?1.5:easy?.8:hard?1.65:1.1));
- if(d){p.x+=dx/d*step;p.z+=dz/d*step;p.g.rotation.y=Math.atan2(dx,dz)}
- p.legs.forEach((l,i)=>l.rotation.x=Math.sin(t*8+i*Math.PI)*.35);
+ if(d){p.x+=dx/d*step;p.z+=dz/d*step;const delta=Math.atan2(dx,dz)-p.g.rotation.y;
+ p.g.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10);
+ p.phase+=step*(p.dog?10:6)}
+
  if(d<=step){p.steps.shift();if(!p.steps.length){p.wait=p.search?3:2;p.search=false}}
  }else if((p.wait-=dt)<=0){p.n=(p.n+1)%p.route.length;path(p,...center(p.route[p.n]))}
  else p.g.rotation.y+=dt*.65;
- p.g.position.set(p.x,0,p.z);
+ const swing=p.steps.length?Math.sin(p.phase):0;
+ p.legs.forEach((l,i)=>l.rotation.x=swing*(i===0||i===3?.49:-.49));
+ p.arms.forEach((arm,i)=>arm.rotation.x=-p.legs[i].rotation.x*.85+.04*Math.sin(t*3));
+ p.tail.rotation.y=Math.sin(t*(p.search?16:8))*.86;
+ p.eyes.forEach(eye=>eye.scale.y=(t+p.route[0])%4<.12?.012:.075);
+ p.g.position.set(p.x,.04*Math.abs(swing)+.009*Math.sin(t*3),p.z);
  const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);
  if(free||hidden||d> (easy?4:hard?8:6)||!clear(p.x,p.z,s.x,s.z,blocks.filter(o=>o.m.scale.y>1.35)))continue;
  if(d<3)near=true;
- if(p.dog){if(d<2&&!s.quiet&&bark<=0){bark=7;sound(s.x,s.z);say('Pip barks! Sneak past him.')}continue}
+ if(p.dog){if(d<2&&!s.quiet&&bark<=0){fx('bark');bark=7;sound(s.x,s.z);say('Pip barks! Sneak past him.')}continue}
  if(d<1||(Math.sin(p.g.rotation.y)*dx+Math.cos(p.g.rotation.y)*dz)>d*(s.quiet?.78:.56))seen=p.name;
  else if(d<2.4&&!s.quiet&&(a||b)&&!p.search)investigate(p,s.x,s.z)
  }
@@ -214,8 +336,9 @@ function tick(dt,t){
  if(alert>=1){finish(false);return}
  $('eye').textContent=hidden?'Hidden':free?'Free Play':seen?seen+' sees you '+Math.ceil(alert*100)+'%':noise>0?'Noise!':near?'Nearby':'Clear';
  $('eye').style.background=seen?'#bf3434':near?'#915600':'#154255';
- const room=rooms[Math.round(s.x/6)+1+(s.z>3?3:0)];
- $('goal').textContent=room+' · '+(free?'Explore':!s.items.includes('helmet')?(easy?'Bedroom drawer':'Find helmet'):!s.items.includes('bike key')?(easy?'Kitchen drawer':'Find bike key'):'Ride out • Garage');
+ const room=rooms[Math.round(s.x/6)+1+(s.z>3?3:s.z< -3?6:0)];
+ const hint=s.z< -3?(s.x< -3?'Turn bolt':s.x>3?'Garden lock':'Read screens'):s.items.includes('crank')?'Laundry bolt':s.items.includes('helmet')&&s.items.includes('bike key')?'Garage bike':easy?(s.items.includes('helmet')?'Kitchen drawer':'Bedroom drawer'):'Bag • Routes';
+ $('goal').textContent=room+' · '+(free?'Explore':hint);
  if((autosave+=dt)>3){save();autosave=0}
 }
 let last=0;
