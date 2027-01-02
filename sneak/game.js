@@ -132,7 +132,13 @@ for(let i=0;i<6;i++){
 }
 let state,active=false,hidden=false,timer=0,noise=0,focus,alert=0;
 function say(s,time=3){$('toast').textContent=s;timer=time}
-function sound(x,z){noise=1;for(const p of family)if(Math.hypot(p.x-x,p.z-z)<(state.mode==='Hard'?13:8))investigate(p,x,z)}
+function sound(x,z,radius=9){
+ noise=1;
+ for(const p of family){
+  const reach=radius*(state.mode==='Hard'?1.35:1)*(p.dog?1.25:1);
+  if(Math.hypot(p.x-x,p.z-z)<reach*(clear(p.x,p.z,x,z)?1:.73))investigate(p,x,z)
+ }
+}
 function cabinet(x,z,item){
  solid(x,z,1.65,.85,.94,wood);shape(x,.98,z,1.8,.11,1,cream);
  const dir=z<0?1:-1,drawer=shape(x,.68,z+dir*.44,1.5,.42,.1,0xeaa16a),handle=shape(x,.68,z+dir*.52,.43,.08,.11,ink);
@@ -140,7 +146,7 @@ function cabinet(x,z,item){
  action(x,z,()=>open?'Close drawer':'Open drawer',()=>{
  fx('drawer');open=!open;for(const m of [drawer,handle])m.position.z+=dir*(open?.32:-.32);
  if(open&&item&&!state.items.includes(item)){fx('find');state.items.push(item);say('Found '+item+'!');save()}else say(open?'Empty drawer':'Drawer closed');
- if(!state.quiet)sound(x,z)
+ if(!state.quiet)sound(x,z,5)
  })
 }
 cabinet(-6,-2.32,'helmet');cabinet(6,-2.32,'bike key');cabinet(-6,8.32,'remote');cabinet(0,8.32,null);
@@ -175,8 +181,8 @@ action(-6,3,()=>door.x===-6?'Open study':'Close study',()=>{
  if(Math.abs(state.z-3)<.38||family.some(p=>Math.abs(p.z-3)<.38&&p.x< -4.7)){say('Give the door some room');return}
  const shift=door.x===-6?-2:2;
  fx('door');door.x+=shift;panel.position.x=door.x;for(const m of pulls)m.position.x+=shift;
- for(const p of family)if(p.steps.length)path(p,...p.steps.at(-1));
- if(!state.quiet)sound(-6,3)
+ for(const p of family)if(p.steps.length)navigate(p,...p.steps.at(-1));
+ if(!state.quiet)sound(-6,3,6)
 });
 // North wing. The three passages line up with the striped runners.
 for(let i=0;i<3;i++){
@@ -339,7 +345,7 @@ shape(-2.26,1.26,-4.58,.69,.45,.43,ink);
 for(const x of [-2.46,-2.06])shape(x,1.27,-4.35,.24,.24,.06,cream,scene,ball);
 distraction(-2.24,-4.42,'Play radio','tv','The radio crackles to life.');
 round(4.53,.09,-1.36,.45,.17,gold);
-action(4.53,-1.36,()=>'Call Pip',()=>{fx('bark',.5);investigate(family[2],4.55,-1.28);say('Pip comes looking for a treat!')},1.7);
+action(4.53,-1.36,()=>'Call Pip',()=>{fx('bark',.5);investigate(family[2],4.55,-1.28,'treat');say('Pip comes looking for a treat!')},1.7);
 // Framed landscape prints and a kitchen clock.
 for(const [x,z,turn] of [[-8.87,-.45,1],[8.87,.05,-1],[-8.87,6.64,1],[8.87,5,-1]]){
  shape(x,1.96,z,.08,1.15,1.69,0x644531);
@@ -376,26 +382,126 @@ for(const list of fixed.values()){
 }
 
 const family=[];
+// Joint transforms are evaluated off scene. Each articulated character draws in one batch.
 function actor(name,route,color,hair){
- const g=new T.Group(),dog=name==='Pip',legs=[],arms=[],eyes=[];
- scene.add(g);
- const part=(x,y,z,w,h,d,c,round=false)=>shape(x,y,z,w,h,d,c,g,round?ball:cube);
- part(0,1,0,.62,.76,.46,color,true);part(0,1.59,0,.56,.59,.53,0xffbe89,true);part(0,1.8,-.05,.61,.35,.57,hair,true);
+ const dog=name==='Pip',mom=name==='Mom',skin=mom?0xe7ac83:0xcc906b,fur=0xbc743b,white=0xfff1d5;
+ const g=new T.Group(),parts=[],legs=[],arms=[],eyes=[],ears=[];
+ function joint(parent,x,y,z){const j=new T.Group();j.position.set(x,y,z);parent.add(j);return j}
+ function form(parent,x,y,z,w,h,d,c,tilt=0){
+  const m=joint(parent,x,y,z);m.scale.set(w,h,d);m.rotation.x=tilt;parts.push([m,new T.Color(c)]);return m
+ }
+ const body=joint(g,0,dog?.43:.88,0),head=joint(body,0,dog?.17:.66,dog?.36:.015);
+ const tail=joint(body,0,.055,-.31);
+ if(dog){
+  form(body,0,0,0,.36,.4,.94,fur);
+  form(body,0,-.025,.23,.34,.42,.39,white);
+  form(body,0,.095,.27,.335,.39,.36,fur,-.35);
+  form(body,0,.12,.296,.37,.105,.365,0x14778b,-.39);
+  form(body,0,.03,.48,.064,.078,.025,gold);
+  form(tail,0,.09,-.185,.088,.105,.47,fur,.5);
+  form(tail,0,.205,-.374,.072,.083,.19,white,.65);
+  form(head,0,.05,0,.39,.37,.375,fur);
+  form(head,0,.101,.147,.077,.24,.085,white);
+  form(head,0,-.018,.159,.235,.16,.26,white);
+  form(head,0,.016,.278,.109,.071,.047,0x211a18);
+  form(head,0,-.079,.212,.094,.034,.117,0xbf5f61);
+ }else{
+  if(!mom)g.scale.setScalar(1.072);
+  const pants=mom?0x344961:0x434854;
+  form(body,0,0,0,.415,.244,.294,pants);
+  form(body,0,.207,0,mom?.416:.47,.58,.298,color);
+  form(body,0,.089,0,.421,.26,.292,color);
+  form(body,0,.394,0,mom?.479:.514,.21,.267,color);
+  form(body,0,.475,0,.16,.22,.155,skin);
+  form(body,0,.45,.018,.25,.085,.216,mom?cream:0x17514b);
+  for(let i=0;i<3;i++)form(body,0,.34-i*.079,.142,.018,.018,.018,cream);
+  form(head,0,0,0,.334,.419,.345,skin);
+  form(head,0,-.083,.029,.278,.248,.233,skin);
+  form(head,0,-.028,.17,.052,.071,.056,skin);
+  form(head,0,-.093,.154,.092,.014,.014,0x8a4234);
+  form(head,0,.121,-.042,.365,.239,.333,hair);
+  form(head,0,.019,-.099,.359,.349,.222,hair);
+  form(head,-.042,.143,.082,.274,.108,.151,hair).rotation.z=.23;
+  if(mom){
+   form(head,0,.149,-.191,.235,.216,.234,hair);
+   form(head,0,.185,-.24,.18,.142,.163,0x81462e);
+  }else{
+   form(head,0,-.157,.077,.216,.097,.171,hair);
+   form(head,0,-.065,.165,.122,.033,.024,hair);
+  }
+ }
  for(const s of [-1,1]){
- const leg=new T.Group();leg.position.set(.14*s,.71,0);g.add(leg);legs.push(leg);
- shape(0,-.31,0,.2,.62,.23,ink,leg);shape(0,-.61,.05,.24,.17,.36,hair,leg,ball);
- if(!dog){
- const arm=new T.Group();g.add(arm);arms.push(arm);arm.position.set(.32*s,1.28,0);
- shape(0,-.25,0,.19,.61,.23,color,arm,ball);shape(0,-.55,0,.16,.2,.16,0xffbe89,arm,ball)
+  const eye=joint(head,s*(dog?.09:.067),dog?.077:.017,dog?.156:.153);eyes.push(eye);
+  if(!dog)form(eye,0,0,0,.062,.039,.029,0xfff4df);
+  form(eye,0,0,.012,dog?.048:.032,dog?.054:.037,.024,0x342422);
+  form(eye,-.006,.007,.024,.009,.01,.006,0xffffff);
+  if(dog){
+   const ear=joint(head,.169*s,.138,0);ears.push(ear);
+   form(ear,0,-.114,0,.125,.281,.187,0x754024,.23).rotation.z=s*.22;
+  }else{
+   form(head,.068*s,.06,.151,.086,.019,.021,hair).rotation.z=-s*.11;
+   form(head,s*.161,-.014,0,.046,.088,.049,skin);
+   form(head,s*.15,.076,.042,.042,.141,.109,hair);
+   if(mom)form(head,s*.168,-.055,.01,.023,.032,.024,gold);
+   else form(head,s*.109,-.1,.083,.051,.15,.1,hair).rotation.z=-s*.36;
+   const arm=joint(body,.218*s,.396,0),elbow=joint(arm,0,-.277,0);arms.push({arm,elbow,s});
+   arm.rotation.z=s*.115;
+   form(arm,0,-.116,0,.148,.362,.157,color);
+   form(elbow,0,-.103,0,.107,.294,.115,mom?color:skin);
+   form(elbow,0,-.268,0,.09,.161,.097,skin);
+  }
+  for(const end of dog?[1,-1]:[0]){
+   const hip=joint(body,s*(dog?.116:.103),dog?0:-.035,end*.261);
+   const knee=joint(hip,0,dog?-.196:-.405,0),foot=joint(knee,0,dog?-.183:-.374,0);
+   legs.push({hip,knee,foot,sign:end===-1?-s:s,end});
+   const fabric=dog?fur:mom?0x344961:0x434854;
+   form(hip,0,dog?-.071:-.18,0,dog?.117:.191,dog?.314:.51,dog?.175:.222,fabric);
+   form(knee,0,dog?-.079:-.161,0,dog?.087:.164,dog?.245:.516,dog?.099:.17,dog?white:fabric);
+   form(foot,0,0,dog?.029:.05,dog?.107:.154,dog?.095:.132,dog?.17:.281,dog?white:0x44322c);
+   if(!dog)form(foot,0,-.036,.054,.157,.059,.288,0xdbbd93)
+  }
  }
- eyes.push(part(.11*s,1.6,.245,.058,.075,.06,ink,true));
- if(dog||name==='Mom')part(.27*s,1.62,-.02,.15,.46,.36,hair,true)
+ const mesh=new T.InstancedMesh(ball,new T.MeshLambertMaterial(),parts.length);
+ mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ parts.forEach(([m,c],i)=>mesh.setColorAt(i,c));scene.add(mesh);
+ const mark=shadow(0,0,dog?.86:1.05,dog?1.22:.83);
+ function render(){
+  g.updateMatrixWorld(true);parts.forEach(([m],i)=>mesh.setMatrixAt(i,m.matrixWorld));mesh.instanceMatrix.needsUpdate=true;
+  mark.position.set(g.position.x,.056,g.position.z);mark.rotation.z=g.rotation.y
  }
- part(0,1.46,.245,.14,.035,.04,ink);
- if(dog){g.scale.set(.68,.49,.8);part(0,.75,-.35,.58,.63,1,hair,true);part(0,1.48,.32,.27,.23,.27,ink,true);for(let s of [-1,1])legs.push(part(.14*s,.35,-.62,.19,.7,.2,hair))}
- const tail=new T.Group();
- if(dog){g.add(tail);tail.position.set(0,.91,-.74);shape(0,.22,-.28,.13,.13,.8,hair,tail,ball).rotation.x=.65}
- family.push({g,name,route,legs,dog,tail,arms,eyes,phase:0})
+ family.push({g,name,route,legs,dog,tail,arms,eyes,ears,head,body,render})
+}
+function pose(p,t,dt,moved){
+ const {dog,body,head}=p;
+ const before=p.phase;
+ p.phase+=moved*(dog?8.7:4.95);
+ if(Math.floor(before/Math.PI)!==Math.floor(p.phase/Math.PI)){
+  const distance=Math.hypot(state.x-p.x,state.z-p.z);
+  if(distance<4.5&&clear(state.x,state.z,p.x,p.z))fx('step',(dog?.22:.52)*(1-distance/4.5))
+ }
+ p.gait+=((moved>.0001?1:0)-p.gait)*Math.min(1,dt*12);
+ const swing=Math.sin(p.phase)*p.gait;
+ const sniff=dog&&!p.steps.length&&!p.visible;
+ body.position.y=(dog?.43:.88)+.026*Math.abs(swing)+.004*Math.sin(t*3+p.n);
+ body.rotation.y=-.058*swing;
+ for(const {hip,knee,foot,sign,end} of p.legs){
+  const lift=Math.max(0,sign*Math.cos(p.phase))*p.gait;
+  const bend=(end===1?-.54:.52)*lift;
+  hip.rotation.x=-sign*swing*(dog?.61:.385)-bend*.5;
+  knee.rotation.x=bend;foot.rotation.x=-hip.rotation.x-bend
+ }
+ for(const {arm,elbow,s} of p.arms){
+  arm.rotation.x=s*swing*.34+.03*Math.sin(t*2);
+  elbow.rotation.x=-.18-.25*Math.abs(swing)-(p.visible?.47:0)
+ }
+ head.rotation.y=p.look;
+ head.rotation.x=sniff?.83+Math.sin(t*7)*.11:p.visible?(dog?-.38:.18):.035*Math.sin(t*2);
+ head.position.y=dog?(sniff?-.074:.17):.66;
+ head.rotation.z=dog&&p.notice>0?.26:-.024*swing;
+ p.ears.forEach(e=>e.rotation.x=.16*Math.sin(2*p.phase)*p.gait+(p.notice>0?-.43:0));
+ p.tail.rotation.y=Math.sin(t*(p.visible||p.task==='treat'?14:6))*.64;
+ p.eyes.forEach(e=>e.scale.y=(t+p.route[0])%3.9<.115?.09:1);
+ p.g.position.set(p.x,0,p.z);p.render()
 }
 actor('Mom',[2,8,7,1,0,1],0xad4289,0x592d23);actor('Dad',[3,4,5,2,1,4],0x32937b,0x382926);actor('Pip',[4,1,7,6,0,1,2,5],gold,wood);
 function blocked(x,z,r=.24){return blocks.some(b=>Math.abs(x-b.x)<b.w+r&&Math.abs(z-b.z)<b.d+r)}
@@ -417,9 +523,114 @@ function path(p,x,z){
  }}
  p.steps=[];while(best[2]){p.steps.unshift(best);best=best[2]}
 }
-function investigate(p,x,z){path(p,x,z);p.wait=0;p.search=true}
+// Shorten the grid route only when the full width of the walker fits.
+function passage(x,z,a,b){
+ const n=Math.ceil(Math.hypot(a-x,b-z)*16);
+ for(let k=1;k<=n;k++)if(blocked(x+(a-x)*k/n,z+(b-z)*k/n,.225))return false;
+ return true
+}
+function navigate(p,x,z){
+ path(p,x,z);
+ const route=p.steps;p.steps=[];
+ let a=p.x,b=p.z;
+ for(let i=0;i<route.length;){
+  let j=i;
+  while(j+1<route.length&&passage(a,b,route[j+1][0],route[j+1][1]))j++;
+  [a,b]=route[j];p.steps.push([a,b]);i=j+1
+ }
+}
+function investigate(p,x,z,task='listen'){
+ if(task!=='treat'&&(p.task==='treat'||p.task==='follow'&&p.memory>0))return;
+ p.task=task;p.target=[x,z];p.notice=p.dog?.21:.4;p.wait=p.dog?3.2:2.6;
+ navigate(p,x,z)
+}
 function resetActors(){
- family.forEach(p=>{const [x,z]=center(p.route[0]);Object.assign(p,{x,z,n:0,steps:[],wait:3,search:false});p.g.position.set(x,0,z);p.g.rotation.y=-Math.PI/2})
+ family.forEach(p=>{
+  const [x,z]=center(p.route[0]);
+  Object.assign(p,{x,z,n:0,steps:[],wait:3,task:'patrol',target:null,notice:0,phase:0,gait:0,look:0,speed:0,memory:0,replan:0,visible:false});
+  p.g.rotation.y=-Math.PI/2;pose(p,0,0,0)
+ })
+}
+const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const high=blocks.filter(b=>b.m.scale.y>1.3),medium=blocks.filter(b=>b.m.scale.y>.78);
+function observe(p,s,dt,easy,hard,free){
+ p.replan-=dt;p.memory-=dt;
+ const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);
+ const bearing=angle(Math.atan2(dx,dz)-p.g.rotation.y-p.look);
+ const sight=!hidden&&d<(easy?4:hard?8:6)&&clear(p.x,p.z,s.x,s.z,p.dog||s.quiet?medium:high);
+ p.visible=!free&&sight&&p.task!=='treat'&&(d<.98||Math.abs(bearing)<(s.quiet?.73:1.04));
+ if(p.visible){
+  if(p.task!=='follow'||p.replan<=0){
+   if(p.task!=='follow')p.notice=.2;
+   p.target=[s.x,s.z];p.task='follow';p.replan=.42;
+   if(d>1.06)navigate(p,s.x,s.z);else p.steps=[];
+  }
+  p.memory=1.3;p.wait=2.9;
+  if(p.dog&&d<2.4&&!s.quiet&&bark<=0){
+   fx('bark');bark=7;sound(p.x,p.z);say('Pip barks! Sneak past him.')
+  }
+ }else if(p.task==='follow'&&p.memory<=0){
+  p.task='search';p.wait=3
+ }else if(!free&&!hidden&&p.task==='patrol'&&!s.quiet&&walking&&d<(p.dog?4:2.65)&&clear(p.x,p.z,s.x,s.z)){
+  investigate(p,s.x,s.z)
+ }
+ return !free&&sight&&d<3
+}
+function advance(p,dt,t,easy,hard){
+ const dog=p.dog,watch=p.notice>0;
+ p.notice-=dt;
+ if(!p.steps.length&&!p.visible&&!watch&&(p.wait-=dt)<=0){
+  p.task='patrol';p.target=null;p.n=(p.n+1)%p.route.length;
+  navigate(p,...center(p.route[p.n]));p.wait=dog?1.65:2.7
+ }
+ const aim=p.steps[0]||p.target;
+ const turn=aim?angle(Math.atan2(aim[0]-p.x,aim[1]-p.z)-p.g.rotation.y):0;
+ const look=p.visible?angle(Math.atan2(state.x-p.x,state.z-p.z)-p.g.rotation.y):
+  !p.steps.length?Math.sin(t*1.8+p.n)*(p.task==='patrol'?.47:.92):turn;
+ p.look+=(Math.max(-.87,Math.min(.87,look))-p.look)*Math.min(1,dt*7);
+ const maxTurn=(dog?5.8:3.8)*dt;
+ p.g.rotation.y+=Math.max(-maxTurn,Math.min(maxTurn,turn));
+ let moved=0;
+ if(p.steps.length&&!watch){
+  const [x,z]=aim,d=Math.hypot(x-p.x,z-p.z);
+  const pace=(dog?1.43:easy?.83:hard?1.54:1.07)*(p.task==='follow'?1.47:p.task==='patrol'?1:1.16);
+  const target=pace*Math.max(0,Math.cos(turn))*(p.steps.length===1?Math.min(1,.23+d*2):1);
+  p.speed+=(target-p.speed)*Math.min(1,dt*7);
+  if(d>.001&&Math.abs(turn)<1.34){
+   const step=Math.min(d,dt*p.speed),ux=(x-p.x)/d,uz=(z-p.z)/d;
+   let nx=p.x+step*ux,nz=p.z+step*uz;
+   for(const other of family){
+    if(other===p||Math.hypot(other.x-nx,other.z-nz)>.73)continue;
+    const side=(other.x-p.x)*uz-(other.z-p.z)*ux>0?-1:1;
+    if((other.x-p.x)*ux+(other.z-p.z)*uz>0){
+     const a=nx+side*uz*step*.86,b=nz-side*ux*step*.86;
+     if(!blocked(a,b)&&passage(a,b,x,z)){nx=a;nz=b}
+    }
+   }
+   if(!blocked(nx,nz,.205)){moved=Math.hypot(nx-p.x,nz-p.z);p.x=nx;p.z=nz}
+   else navigate(p,...p.steps.at(-1))
+  }
+  if(Math.hypot(p.x-x,p.z-z)<.045)p.steps.shift()
+ }else p.speed=0;
+ p.moved=moved
+}
+// Keep personal space at shared destinations and in narrow doorways.
+function separate(){
+ for(let i=0;i<family.length;i++)for(const q of family.slice(i+1)){
+  const p=family[i],dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),gap=p.dog||q.dog?.57:.64;
+  if(d>=gap)continue;
+  const u=d?dx/d:1,v=d?dz/d:0;
+  function shift(a,amount){
+   const x=a.x+u*amount,z=a.z+v*amount;
+   if(blocked(x,z,.21))return false;
+   a.x=x;a.z=z;return true
+  }
+  if(!shift(p,(d-gap)/2))shift(q,gap-d);
+  else if(!shift(q,(gap-d)/2))shift(p,(d-gap)/2);
+  for(const a of [p,q]){
+   if(a.steps.length===1&&Math.hypot(a.steps[0][0]-a.x,a.steps[0][1]-a.z)<gap)a.steps=[]
+  }
+ }
 }
 const slot='greatSneak1';
 let saved;
@@ -433,7 +644,7 @@ function menu(title,story,resume=false){
  else if(saved)button('Continue · '+saved.mode,()=>start(saved));
  for(const mode of ['Free Play','Easy','Normal','Hard'])button(mode,()=>start({mode,x:-5,z:1,yaw:.5,pitch:-.15,quiet:false,items:[]}))
 }
-function start(data){progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
+function start(data){progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
 function play(){active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view()}
 function finish(win,ending){
  fx(win?'win':'caught');
@@ -476,7 +687,7 @@ function view(){
  }else cam.position.set(state.x,state.quiet?.9:1.44,state.z);cam.rotation.set(state.pitch,state.yaw,0,'YXZ')
 }
 const key=k=>Number(keys.has(k));
-let bark=0,autosave=0;
+let walking=false,bark=0,autosave=0;
 function tick(dt,t){
  const s=state,free=s.mode==='Free Play',easy=s.mode==='Easy',hard=s.mode==='Hard';
  timer-=dt;if(timer<=0)$('toast').textContent='';
@@ -495,33 +706,18 @@ function tick(dt,t){
  }
  $('use').textContent=hidden?'Step out':focus?focus.label():'Look closer';
  $('quiet').classList.toggle('on',s.quiet);$('dot').style.background=focus?'gold':'transparent';
- let seen='',near=false;
+ let seen='',near=false,checking='';
+ walking=Math.hypot(s.x-prevX,s.z-prevZ)>.001;
  for(const p of family){
- if(p.steps.length){
- const [tx,tz]=p.steps[0],dx=tx-p.x,dz=tz-p.z,d=Math.hypot(dx,dz),step=Math.min(d,dt*(p.dog?1.5:easy?.8:hard?1.65:1.1));
- if(d){p.x+=dx/d*step;p.z+=dz/d*step;const delta=Math.atan2(dx,dz)-p.g.rotation.y;
- p.g.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10);
- p.phase+=step*(p.dog?10:6)}
-
- if(d<=step){p.steps.shift();if(!p.steps.length){p.wait=p.search?3:2;p.search=false}}
- }else if((p.wait-=dt)<=0){p.n=(p.n+1)%p.route.length;path(p,...center(p.route[p.n]))}
- else p.g.rotation.y+=dt*.65;
- const swing=p.steps.length?Math.sin(p.phase):0;
- p.legs.forEach((l,i)=>l.rotation.x=swing*(i===0||i===3?.49:-.49));
- p.arms.forEach((arm,i)=>arm.rotation.x=-p.legs[i].rotation.x*.85+.04*Math.sin(t*3));
- p.tail.rotation.y=Math.sin(t*(p.search?16:8))*.86;
- p.eyes.forEach(eye=>eye.scale.y=(t+p.route[0])%4<.12?.012:.075);
- p.g.position.set(p.x,.04*Math.abs(swing)+.009*Math.sin(t*3),p.z);
- const dx=s.x-p.x,dz=s.z-p.z,d=Math.hypot(dx,dz);
- if(free||hidden||d> (easy?4:hard?8:6)||!clear(p.x,p.z,s.x,s.z,blocks.filter(o=>o.m.scale.y>1.35)))continue;
- if(d<3)near=true;
- if(p.dog){if(d<2&&!s.quiet&&bark<=0){fx('bark');bark=7;sound(s.x,s.z);say('Pip barks! Sneak past him.')}continue}
- if(d<1||(Math.sin(p.g.rotation.y)*dx+Math.cos(p.g.rotation.y)*dz)>d*(s.quiet?.78:.56))seen=p.name;
- else if(d<2.4&&!s.quiet&&(a||b)&&!p.search)investigate(p,s.x,s.z)
+  if(observe(p,s,dt,easy,hard,free))near=true;
+  advance(p,dt,t,easy,hard);
+  if(p.visible&&!p.dog)seen=p.name;
+  if(!free&&!p.dog&&p.task!=='patrol'&&!p.visible&&Math.hypot(p.x-s.x,p.z-s.z)<5)checking=p.name+(p.task==='listen'?' heard it':' searching')
  }
+ separate();for(const p of family)pose(p,t,dt,p.moved);
  alert=Math.max(0,alert+dt*(seen?(hard?1.65:easy?.43:.85):-1));
  if(alert>=1){finish(false);return}
- $('eye').textContent=hidden?'Hidden':free?'Free Play':seen?seen+' sees you '+Math.ceil(alert*100)+'%':noise>0?'Noise!':near?'Nearby':'Clear';
+ $('eye').textContent=hidden?'Hidden':free?'Free Play':seen?seen+' sees you '+Math.ceil(alert*100)+'%':noise>0?'Noise!':checking|| (near?'Nearby':'Clear');
  $('eye').style.background=seen?'#bf3434':near?'#915600':'#154255';
  const room=rooms[Math.round(s.x/6)+1+(s.z>3?3:s.z< -3?6:0)];
  const hint=s.z< -3?(s.x< -3?'Turn bolt':s.x>3?'Garden lock':'Read screens'):s.items.includes('crank')?'Laundry bolt':s.items.includes('helmet')&&s.items.includes('bike key')?'Garage bike':easy?(s.items.includes('helmet')?'Kitchen drawer':'Bedroom drawer'):'Bag • Routes';
