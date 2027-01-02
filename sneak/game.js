@@ -32,7 +32,114 @@ document.addEventListener('pointerdown',unlock);
 document.addEventListener('keydown',unlock);
 function soundLabel(){$('mute').textContent=muted?'Sound off':'Sound on'}
 soundLabel();
-$('mute').onclick=()=>{muted=!muted;soundLabel();if(!muted){unlock();fx('find')}try{localStorage.setItem('sneakMute',muted?'yes':'no')}catch{}};
+$('mute').onclick=()=>{hush();muted=!muted;soundLabel();if(!muted){unlock();fx('find')}try{localStorage.setItem('sneakMute',muted?'yes':'no')}catch{}};
+// Safari speech is started directly by the Play or Preview gesture.
+const speech=globalThis.speechSynthesis;
+let voices=[],prefs={};
+try{prefs=JSON.parse(localStorage.getItem('sneakVoices'))||{}}catch{}
+const roles=['Mom','Dad'];
+let talking=null,reply=null,elapsed=0,nextChat=0,nextCall=0,chatIndex=0;
+const cooldown=new Map();
+function savePrefs(){try{localStorage.setItem('sneakVoices',JSON.stringify(prefs))}catch{}}
+function voiceFor(role){
+ const preferred=role==='Mom'?/Samantha|Ava|Allison|Karen|Serena|Moira|Tessa|Susan|Victoria/i:/Daniel|Aaron|Alex|Fred|Tom|Oliver|Arthur|Rishi|Gordon/i;
+ const available=voices.filter(v=>v.voiceURI!==prefs[role==='Dad'?'Mom':'Dad']);
+ return voices.find(v=>v.voiceURI===prefs[role])||available.find(v=>preferred.test(v.name))||
+  (role==='Dad'?available.find(v=>v!==voiceFor('Mom')):available[0])||voices[0]
+}
+function loadVoices(){
+ if(!speech)return;
+ voices=speech.getVoices().filter(v=>/^en([-_]|$)/i.test(v.lang)).sort((a,b)=>Number(b.localService)-Number(a.localService));
+ for(const role of roles){
+  const list=$(role+'Voice');
+  list.replaceChildren(new Option('Auto · '+(voiceFor(role)?.name||'English'),''));
+  for(const v of voices)list.add(new Option(v.name+' · '+v.lang,v.voiceURI));
+  list.value=voices.some(v=>v.voiceURI===prefs[role])?prefs[role]:''
+ }
+}
+function hush(){
+ const old=talking;talking=null;reply=null;$('dialogue').textContent='';
+ if(old?.utterance)speech.cancel()
+}
+function speak(role,text,priority=1,preview=false){
+ if(talking&&talking.priority>=priority&&!preview)return false;
+ hush();
+ const parent=family[roles.indexOf(role)];
+ const dist=preview?0:Math.hypot(state.x-parent.x,state.z-parent.z);
+ const volume=Math.max(.33,1-dist*.045)*(preview||clear(parent.x,parent.z,state.x,state.z)?1:.79);
+ const line={role,priority,until:elapsed+Math.max(1.6,text.length*.063),deadline:elapsed+7};
+ talking=line;
+ if(!preview)$('dialogue').textContent=role+' • '+text;
+ if(muted||prefs.off&&!preview||!speech||!globalThis.SpeechSynthesisUtterance)return true;
+ try{
+  const u=new SpeechSynthesisUtterance(text),voice=voiceFor(role);
+  if(voice)u.voice=voice;
+  u.lang=voice?.lang||'en-US';u.volume=volume;
+  u.pitch=role==='Mom'?1.09:.86;u.rate=role==='Mom'?1:.94;
+  line.utterance=u;line.waiting=true;
+  u.onend=()=>{line.waiting=false};
+  u.onerror=()=>{line.waiting=false;if(talking===line)$('voiceHelp').textContent='Speech unavailable. Try another voice. Captions are still on.'};
+  speech.speak(u)
+ }catch{line.waiting=false}
+ return true
+}
+function voiceLabel(){$('voiceSwitch').textContent=prefs.off?'Voices off':'Voices on'}
+voiceLabel();loadVoices();speech?.addEventListener?.('voiceschanged',loadVoices);
+$('voices').onclick=()=>{
+ const box=$('voiceBox');box.hidden=!box.hidden;loadVoices();
+ if(!box.hidden){
+  $('voiceHelp').textContent=speech?'Choose an English voice for each parent. Captions stay on.':'This browser supports captions only.';
+  box.scrollIntoView?.({block:'nearest'})
+ }else hush()
+};
+$('voiceSwitch').onclick=()=>{hush();prefs.off=!prefs.off;savePrefs();voiceLabel()};
+for(const role of roles){
+ $(role+'Voice').onchange=e=>{prefs[role]=e.target.value;savePrefs();loadVoices()};
+ $(role+'Test').onclick=()=>{
+  if(muted){$('voiceHelp').textContent='Turn Sound on to hear a preview.';return}
+  speak(role,role==='Mom'?'Ben, can you help me set the table?':'Ben, where did you put the remote?',1,true)
+ }
+}
+function react(p,key,text,priority,gap){
+ if(p.dog||!active||elapsed<(cooldown.get(key)||0))return;
+ if(speak(p.name,text,priority))cooldown.set(key,elapsed+gap)
+}
+function resetDialogue(){
+ hush();elapsed=0;chatIndex=0;cooldown.clear();nextCall=19;nextChat=36;
+ speak('Mom','Could you turn the TV down a little?');
+ reply={role:'Dad',text:'Sure. Is that soup I smell?',at:3.1}
+}
+const chats=[
+ ['Dad','Have you seen my remote?','Mom','Did you check the study?'],
+ ['Mom','Did you let Pip out?','Dad','He was just in here with me.'],
+ ['Dad','Are the kids still playing outside?','Mom','I can hear them from here.'],
+ ['Mom','How about a walk after dinner?','Dad','Pip would love that.']
+];
+function dialogueTick(dt){
+ elapsed+=dt;
+ if(talking&&elapsed>=talking.until&&(!talking.waiting||elapsed>=talking.deadline)){
+  if(talking.waiting)speech?.cancel();
+  talking=null;$('dialogue').textContent=''
+ }
+ if(talking)return;
+ const calm=family.slice(0,2).every(p=>p.task==='patrol');
+ if(reply&&elapsed>=reply.at){
+  const r=reply;reply=null;
+  if(calm)speak(r.role,r.text);
+  return
+ }
+ if(!calm||reply)return;
+ if(elapsed>=nextCall){
+  const i=Math.floor((nextCall-19)/41);
+  speak(roles[i%2],['Ben? Are you still in your room?','Ben, did you finish your homework?','Ben, dinner’s almost ready!','Hey, Ben! Have you seen Pip?'][i%4]);
+  nextCall+=41;return
+ }
+ if(elapsed>=nextChat&&Math.hypot(family[0].x-family[1].x,family[0].z-family[1].z)<9){
+  const [role,text,other,answer]=chats[chatIndex++%chats.length];
+  speak(role,text);reply={role:other,text:answer,at:elapsed+3.1};nextChat=elapsed+34
+ }
+}
+
 function fx(type,level=1){
  if(!audio||muted)return;
  const [from,to,duration,wave,count=1]={
@@ -570,6 +677,7 @@ function navigate(p,x,z){
 }
 function investigate(p,x,z,task='listen'){
  if(task!=='treat'&&(p.task==='treat'||p.task==='follow'&&p.memory>0))return;
+ if(task==='listen'&&p.task==='patrol')react(p,'noise',p.name==='Dad'?'What was that?':'Ben? Is that you?',2,13);
  p.task=task;p.target=[x,z];p.notice=p.dog?.21:.4;p.wait=p.dog?3.2:2.6;
  navigate(p,x,z)
 }
@@ -608,6 +716,8 @@ function routine(p,dt){
    if(Math.abs(angle(Math.atan2(dx,dz)-p.g.rotation.y-p.look))>1.08||!clear(p.x,p.z,c.x,c.z,high))continue;
    p.clue=c;p.task='inspect';p.target=[c.x,c.z];p.notice=.55;p.wait=2.5;
    navigate(p,c.x,c.z+(c.dir||Math.sign(p.z-c.z)||1)*.85);
+   const location=rooms[Math.round(c.x/6)+1+(c.z>3?3:0)].toLowerCase();
+   react(p,'clue'+c.x+','+c.z,c.dir?'Who left this drawer open in the '+location+'?':'I thought I closed the study door.',4,8);
    say(p.name+' noticed the open '+c.kind+'!',2.3);return
   }
  }
@@ -644,7 +754,10 @@ function observe(p,s,dt,easy,hard,free){
  p.visible=!free&&sight&&p.task!=='treat'&&(d<.98||Math.abs(bearing)<(s.quiet?.73:1.04));
  if(p.visible){
   if(p.task!=='follow'||p.replan<=0){
-   if(p.task!=='follow')p.notice=.2;
+   if(p.task!=='follow'){
+    p.notice=.2;
+    react(p,'caught',p.name==='Mom'?'Ben!':'Hey, Ben!',5,6)
+   }
    p.target=[s.x,s.z];p.task='follow';p.replan=.42;
    if(d>1.06)navigate(p,s.x,s.z);else p.steps=[];
   }
@@ -653,7 +766,10 @@ function observe(p,s,dt,easy,hard,free){
    fx('bark');bark=7;sound(p.x,p.z);say('Pip barks! Sneak past him.')
   }
  }else if(p.task==='follow'&&p.memory<=0){
-  p.task='search';p.wait=3
+  p.task='search';p.wait=3;
+  const [lx,lz]=p.target;
+  const lastRoom=rooms[Math.round(lx/6)+1+(lz>3?3:lz< -3?6:0)].toLowerCase();
+  react(p,'lost','Ben? I just saw you in the '+lastRoom+'.',3,10)
  }else if(!free&&!hidden&&p.task==='patrol'&&!s.quiet&&walking&&d<(p.dog?4:2.65)&&clear(p.x,p.z,s.x,s.z)){
   investigate(p,s.x,s.z)
  }
@@ -726,13 +842,13 @@ function save(){saved={...state,items:[...state.items],...(hidden?{yaw:hidden.ol
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;$('modes').append(b)}
 const intro=$('story').textContent;
 function menu(title,story,resume=false){
- active=false;keys.clear();release();$('hud').hidden=true;$('menu').hidden=false;$('title').textContent=title;$('story').textContent=story;$('modes').replaceChildren();
+ hush();$('voiceBox').hidden=true;active=false;keys.clear();release();$('hud').hidden=true;$('menu').hidden=false;$('title').textContent=title;$('story').textContent=story;$('modes').replaceChildren();
  if(resume)button('Resume',play);
  else if(saved)button('Continue · '+saved.mode,()=>start(saved));
  for(const mode of ['Free Play','Easy','Normal','Hard'])button(mode,()=>start({mode,x:-5,z:1,yaw:.5,pitch:-.15,quiet:false,items:[]}))
 }
-function start(data){if(door.x!==-6){door.x=-6;panel.position.x=-6;for(const m of pulls)m.position.x=-5.3}progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
-function play(){active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view()}
+function start(data){if(door.x!==-6){door.x=-6;panel.position.x=-6;for(const m of pulls)m.position.x=-5.3}progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();resetDialogue();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
+function play(){hush();active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view()}
 function finish(win,ending){
  fx(win?'win':'caught');
  if(win){saved=null;try{localStorage.removeItem(slot)}catch{}}
@@ -751,7 +867,7 @@ onkeydown=e=>{
  if(!active||e.repeat)return;keys.add(e.code);
  const id={KeyE:'use',KeyC:'quiet',KeyB:'bag',Escape:'pause'}[e.code];if(id)$(id).click()
 };
-onkeyup=e=>keys.delete(e.code);onblur=pause;
+onkeyup=e=>keys.delete(e.code);onblur=()=>{if(active)pause();else hush()};
 function moveStick(e){
  const b=$('stick').getBoundingClientRect(),x=e.clientX-b.left-b.width/2,z=e.clientY-b.top-b.height/2,r=Math.max(40,Math.hypot(x,z));
  mx=x/r;mz=z/r;$('nub').style.transform='translate('+mx*39+'px,'+mz*39+'px)'
@@ -776,6 +892,7 @@ function view(){
 const key=k=>Number(keys.has(k));
 let walking=false,bark=0,autosave=0;
 function tick(dt,t){
+ dialogueTick(dt);
  const s=state,free=s.mode==='Free Play',easy=s.mode==='Easy',hard=s.mode==='Hard';
  timer-=dt;if(timer<=0)$('toast').textContent='';
  noise-=dt;bark-=dt;
