@@ -67,7 +67,9 @@ function speak(role,text,priority=1,preview=false){
  const parent=family[roles.indexOf(role)];
  const dist=preview?0:Math.hypot(state.x-parent.x,state.z-parent.z);
  const volume=Math.max(.33,1-dist*.045)*(preview||clear(parent.x,parent.z,state.x,state.z)?1:.79);
- const line={role,priority,until:elapsed+Math.max(1.6,text.length*.063),deadline:elapsed+7};
+ const kind=priority===1?(/^Ben[?,]|^Hey, Ben/.test(text)?'call':'chat'):
+  priority===5?'caught':priority===4?'clue':priority===3?'lost':'noise';
+ const line={role,priority,kind,text,created:elapsed,start:elapsed,word:0,finished:false,until:elapsed+Math.max(1.6,text.length*.063),deadline:elapsed+7};
  talking=line;
  if(!preview)$('dialogue').textContent=role+' • '+text;
  if(muted||prefs.off&&!preview||!speech||!globalThis.SpeechSynthesisUtterance)return true;
@@ -77,7 +79,13 @@ function speak(role,text,priority=1,preview=false){
   u.lang=voice?.lang||'en-US';u.volume=volume;
   u.pitch=role==='Mom'?1.09:.86;u.rate=role==='Mom'?1:.94;
   line.utterance=u;line.waiting=true;
-  u.onend=()=>{line.waiting=false};
+  u.onstart=()=>{line.start=elapsed;line.started=true};
+  u.onboundary=e=>{
+   if(e.name==='word'||!e.name){
+    line.started=true;line.word=e.charIndex||0;line.start=elapsed
+   }
+  };
+  u.onend=()=>{line.waiting=false;line.finished=true};
   u.onerror=()=>{line.waiting=false;if(talking===line)$('voiceHelp').textContent='Speech unavailable. Try another voice. Captions are still on.'};
   speech.speak(u)
  }catch{line.waiting=false}
@@ -520,6 +528,7 @@ function actor(name,route,color,hair){
   const m=joint(parent,x,y,z);m.scale.set(w,h,d);m.rotation.x=tilt;parts.push([m,new T.Color(c)]);return m
  }
  const body=joint(g,0,dog?.43:.88,0),head=joint(body,0,dog?.17:.66,dog?.36:.015);
+ const face={brows:[],corners:[],pupils:[]};
  const tail=joint(body,0,.055,-.31);
  if(dog){
   form(body,0,0,0,.36,.4,.94,fur);
@@ -547,7 +556,10 @@ function actor(name,route,color,hair){
   form(head,0,0,0,.334,.419,.345,skin);
   form(head,0,-.083,.029,.278,.248,.233,skin);
   form(head,0,-.028,.17,.052,.071,.056,skin);
-  form(head,0,-.093,.154,.092,.014,.014,0x8a4234);
+  face.mouth=form(head,0,-.092,.16,.082,.009,.018,0x501d20);
+  face.lip=form(head,0,-.099,.161,.072,.012,.014,0xac5f50);
+  face.teeth=form(head,0,-.09,.169,.062,.001,.005,0xffebd5);
+  for(const side of [-1,1])face.corners.push(form(head,side*.036,-.092,.156,.032,.009,.013,0x813531));
   form(head,0,.121,-.042,.365,.239,.333,hair);
   form(head,0,.019,-.099,.359,.349,.222,hair);
   form(head,-.042,.143,.082,.274,.108,.151,hair).rotation.z=.23;
@@ -555,20 +567,21 @@ function actor(name,route,color,hair){
    form(head,0,.149,-.191,.235,.216,.234,hair);
    form(head,0,.185,-.24,.18,.142,.163,0x81462e);
   }else{
-   form(head,0,-.157,.077,.216,.097,.171,hair);
+   face.beard=form(head,0,-.157,.077,.216,.097,.171,hair);
    form(head,0,-.065,.165,.122,.033,.024,hair);
   }
  }
  for(const s of [-1,1]){
   const eye=joint(head,s*(dog?.09:.067),dog?.077:.017,dog?.156:.153);eyes.push(eye);
   if(!dog)form(eye,0,0,0,.062,.039,.029,0xfff4df);
-  form(eye,0,0,.012,dog?.048:.032,dog?.054:.037,.024,0x342422);
-  form(eye,-.006,.007,.024,.009,.01,.006,0xffffff);
+  const pupil=joint(eye,0,0,0);face.pupils.push(pupil);
+  form(pupil,0,0,.012,dog?.048:.032,dog?.054:.037,.024,0x342422);
+  form(pupil,-.006,.007,.024,.009,.01,.006,0xffffff);
   if(dog){
    const ear=joint(head,.169*s,.138,0);ears.push(ear);
    form(ear,0,-.114,0,.125,.281,.187,0x754024,.23).rotation.z=s*.22;
   }else{
-   form(head,.068*s,.06,.151,.086,.019,.021,hair).rotation.z=-s*.11;
+   face.brows.push(form(head,.068*s,.06,.151,.086,.016,.021,hair));
    form(head,s*.161,-.014,0,.046,.088,.049,skin);
    form(head,s*.15,.076,.042,.042,.141,.109,hair);
    if(mom)form(head,s*.168,-.055,.01,.023,.032,.024,gold);
@@ -598,8 +611,88 @@ function actor(name,route,color,hair){
   g.updateMatrixWorld(true);parts.forEach(([m],i)=>mesh.setMatrixAt(i,m.matrixWorld));mesh.instanceMatrix.needsUpdate=true;
   mark.position.set(g.position.x,.056,g.position.z-body.position.z);mark.rotation.z=g.rotation.y
  }
- family.push({g,name,route,legs,dog,tail,arms,eyes,ears,head,body,render})
+ family.push({face,g,name,route,legs,dog,tail,arms,eyes,ears,head,body,render})
 }
+const clamp=(v,b)=>Math.max(-b,Math.min(b,v));
+// The speaker and listener share a target during conversation. Calls into
+// another room use a doorway or a remembered position, never hidden coordinates.
+function gaze(p){
+ let x,z,y=1.55;
+ const speaking=talking?.role===p.name;
+ if(p.visible&&!hidden){
+  x=state.x;z=state.z;y=state.quiet?.9:1.44
+ }else if(talking?.kind==='chat'&&p.task==='patrol'){
+  const other=family[p===family[0]?1:0];
+  x=other.x;z=other.z;y=other.name==='Dad'&&other.sit>.5?1.27:1.56;
+  if(!clear(p.x,p.z,x,z,high)){
+   // Face the opening leading toward the other room.
+   const [cx,cz]=center(Math.round(p.x/6)+1+(p.z>3?3:p.z< -3?6:0));
+   if(Math.abs(x-cx)>Math.abs(z-cz)){x=cx+3*Math.sign(x-cx);z=cz}
+   else{x=cx+(Math.min(cz,z)<-3?1.92:0);z=cz+3*Math.sign(z-cz)}
+  }
+ }else if(speaking&&talking.kind==='call'){
+  if(!hidden&&clear(p.x,p.z,state.x,state.z,high)&&Math.hypot(state.x-p.x,state.z-p.z)<5&&state.mode==='Free Play'){
+   x=state.x;z=state.z;y=state.quiet?.9:1.44
+  }else{
+   const [cx,cz]=center(Math.round(p.x/6)+1+(p.z>3?3:p.z< -3?6:0));
+   x=cx>-6?cx-3:cx+3;z=cz
+  }
+ }else if(p.task==='inspect'&&p.clue){
+  x=p.clue.x;z=p.clue.z;y=p.clue.dir?.68:1.26
+ }else if(speaking&&p.target){
+  [x,z]=p.target;y=1.2
+ }else return null;
+ const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+ return {yaw:d<.15?0:angle(Math.atan2(dx,dz)-p.g.rotation.y),
+  pitch:clamp(Math.atan2((p.name==='Dad'?1.66:1.55)-p.sit*.39-y,Math.max(.6,d)),.48)}
+}
+// Speech synthesis supplies word timing on some devices. Estimate the
+// intermediate vowels and closures from spelling when timings are sparse.
+function articulation(line){
+ if(!line||line.finished||line.waiting&&!line.started&&elapsed-line.created<.3)return 0;
+ const age=elapsed-line.start;
+ const index=line.word+Math.floor(age*14);
+ const c=line.text[index]?.toLowerCase();
+ if(!c)return line.waiting?.38*(1+Math.sin(age*23)):0;
+ if(/[ .?!,mbp]/.test(c))return 0;
+ return (/[aeiouy]/.test(c)?1:.49)*(.84+.16*Math.sin(age*30))
+}
+function animateFace(p,t,dt){
+ const f=p.face,line=talking?.role===p.name?talking:null;
+ const chat=talking?.kind==='chat'&&p.task==='patrol';
+ const suspicious=p.task==='inspect'||p.task==='search'||p.task==='listen';
+ function ease(key,value,rate=8){p[key]+=(value-p[key])*Math.min(1,dt*rate)}
+ ease('jaw',articulation(line),22);
+ ease('smile',chat?1:p.task==='patrol'?.25:0);
+ ease('frown',p.visible?.93:suspicious?.67:0);
+ ease('surprise',p.visible?1:line?.kind==='call'?.72:suspicious?.35:0);
+ ease('tilt',suspicious?.11:chat&&!line?-.07:0);
+ const j=p.jaw,w=.083+.018*p.smile-.011*p.frown-.015*j;
+ f.mouth.scale.set(w,.009+.047*j,.018);f.mouth.position.y=-.092-.012*j;
+ f.teeth.scale.set(w*.73,.0001+.011*j,.006);f.teeth.position.y=-.089+.004*j;
+ f.lip.position.y=-.098-.034*j;f.lip.scale.x=w*.89;
+ if(f.beard)f.beard.position.y=-.157-.026*j;
+ const curve=.44*p.smile-.22*p.frown;
+ for(let i=0;i<2;i++){
+  const side=i*2-1,b=f.brows[i],corner=f.corners[i];
+  corner.position.set(side*w*.47,-.092+curve*.019-.01*j,.158);corner.rotation.z=side*curve;
+  b.position.y=.062+.012*p.surprise+.005*p.smile+(suspicious&&i?.011:0);
+  b.rotation.z=side*(-.105+.43*p.frown-.07*p.surprise);
+  f.pupils[i].position.x=.021*p.eyeTurn;
+  f.pupils[i].position.y=-.009*p.pitch;
+  const blink=(t+(p.name==='Dad'?1.71:.53))%3.74;
+  p.eyes[i].scale.y=(.98+.18*p.surprise-.11*p.smile)*Math.min(1,.07+Math.abs(blink-.084)*12)
+ }
+ headTurn(p);
+}
+function headTurn(p){
+ const twist=clamp(p.look*.31,.41)*p.attention;
+ p.body.rotation.y+=twist;
+ p.head.rotation.y-=twist;
+ p.head.rotation.x=p.head.rotation.x*(1-p.attention)+p.pitch+.033*p.jaw;
+ p.head.rotation.z+=p.tilt
+}
+
 function pose(p,t,dt,moved){
  const {dog,body,head}=p;
  const before=p.phase;
@@ -637,6 +730,7 @@ function pose(p,t,dt,moved){
  p.ears.forEach(e=>e.rotation.x=.16*Math.sin(2*p.phase)*p.gait+(p.notice>0?-.43:0));
  p.tail.rotation.y=Math.sin(t*(p.visible||p.task==='treat'?14:6))*.64;
  p.eyes.forEach(e=>e.scale.y=(t+p.route[0])%3.9<.115?.09:1);
+ if(!dog)animateFace(p,t,dt);
  p.g.position.set(p.x,0,p.z);p.render()
 }
 actor('Mom',[2,8,7,1,0,1],0xad4289,0x592d23);actor('Dad',[1,4,3,5,2,1],0x32937b,0x382926);actor('Pip',[4,1,7,6,0,1,2,5],gold,wood);
@@ -735,7 +829,7 @@ function resetActors(){
  family.forEach(p=>{
   const [x,z]=center(p.route[0]);
   Object.assign(p,{x,z,n:0,steps:[],wait:3,task:'patrol',target:null,notice:0,phase:0,gait:0,look:0,speed:0,memory:0,replan:0,visible:false});
-  Object.assign(p,{job:0,remaining:0,clue:null,sit:0,stir:0});
+  Object.assign(p,{job:0,remaining:0,clue:null,sit:0,stir:0,jaw:0,smile:0,surprise:0,frown:0,tilt:0,attention:0,pitch:0,eyeTurn:0});
  if(!p.dog){
   const [x,z,seconds]=schedule[p.name][0];
   Object.assign(p,{x,z,remaining:seconds,sit:p.name==='Dad'?1:0,stir:p.name==='Mom'?1:0});
@@ -788,9 +882,14 @@ function advance(p,dt,t,easy,hard){
  const job=busy?schedule[p.name][p.job]:null;
  const aim=p.steps[0]||(busy?[job[3],job[4]]:p.target);
  const turn=aim?angle(Math.atan2(aim[0]-p.x,aim[1]-p.z)-p.g.rotation.y):0;
- const look=p.visible?angle(Math.atan2(state.x-p.x,state.z-p.z)-p.g.rotation.y):
+ const focus=dog?null:gaze(p);
+ const look=focus?focus.yaw:p.visible?angle(Math.atan2(state.x-p.x,state.z-p.z)-p.g.rotation.y):
   busy?.14*Math.sin(t*.98):!p.steps.length?Math.sin(t*1.8+p.n)*(p.task==='patrol'?.47:.92):turn;
- p.look+=(Math.max(-.87,Math.min(.87,look))-p.look)*Math.min(1,dt*7);
+ const limit=focus?1.38:.87;
+ p.look+=(clamp(look,limit)-p.look)*Math.min(1,dt*7);
+ p.eyeTurn+=((focus?clamp(look-p.look,.5):0)-p.eyeTurn)*Math.min(1,dt*14);
+ p.attention+=((focus?1:0)-p.attention)*Math.min(1,dt*8);
+ p.pitch+=((focus?focus.pitch:0)-p.pitch)*Math.min(1,dt*8);
  const maxTurn=(dog?5.8:3.8)*dt;
  p.g.rotation.y+=Math.max(-maxTurn,Math.min(maxTurn,turn));
  let moved=0;
