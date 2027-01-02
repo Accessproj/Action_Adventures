@@ -37,11 +37,16 @@ $('mute').onclick=()=>{hush();muted=!muted;soundLabel();if(!muted){unlock();fx('
 const speech=globalThis.speechSynthesis;
 let voices=[],prefs={};
 try{prefs=JSON.parse(localStorage.getItem('sneakVoices'))||{}}catch{}
-const roles=['Mom','Dad'];
+const roles=['Mom','Dad','Ben'];
 let talking=null,reply=null,elapsed=0,nextChat=0,nextCall=0,chatIndex=0;
 const cooldown=new Map();
 function savePrefs(){try{localStorage.setItem('sneakVoices',JSON.stringify(prefs))}catch{}}
 function voiceFor(role){
+ if(role==='Ben'){
+  const others=[voiceFor('Mom'),voiceFor('Dad')];
+  const spare=voices.filter(v=>!others.includes(v));
+  return voices.find(v=>v.voiceURI===prefs.Ben)||spare.find(v=>/Junior|Eddy|Reed|Oliver/i.test(v.name))||spare[0]||voices[0]
+ }
  const preferred=role==='Mom'?/Samantha|Ava|Allison|Karen|Serena|Moira|Tessa|Susan|Victoria/i:/Daniel|Aaron|Alex|Fred|Tom|Oliver|Arthur|Rishi|Gordon/i;
  const available=voices.filter(v=>v.voiceURI!==prefs[role==='Dad'?'Mom':'Dad']);
  return voices.find(v=>v.voiceURI===prefs[role])||available.find(v=>preferred.test(v.name))||
@@ -64,7 +69,7 @@ function hush(){
 function speak(role,text,priority=1,preview=false){
  if(talking&&talking.priority>=priority&&!preview)return false;
  hush();
- const parent=family[roles.indexOf(role)];
+ const parent=role==='Ben'?state:family[roles.indexOf(role)];
  const dist=preview?0:Math.hypot(state.x-parent.x,state.z-parent.z);
  const volume=Math.max(.33,1-dist*.045)*(preview||clear(parent.x,parent.z,state.x,state.z)?1:.79);
  const kind=priority===1?(/^Ben[?,]|^Hey, Ben/.test(text)?'call':'chat'):
@@ -77,7 +82,7 @@ function speak(role,text,priority=1,preview=false){
   const u=new SpeechSynthesisUtterance(text),voice=voiceFor(role);
   if(voice)u.voice=voice;
   u.lang=voice?.lang||'en-US';u.volume=volume;
-  u.pitch=role==='Mom'?1.09:.86;u.rate=role==='Mom'?1:.94;
+  u.pitch=role==='Ben'?1.28:role==='Mom'?1.09:.86;u.rate=role==='Ben'?1.04:role==='Mom'?1:.94;
   line.utterance=u;line.waiting=true;
   u.onstart=()=>{line.start=elapsed;line.started=true};
   u.onboundary=e=>{
@@ -96,7 +101,7 @@ voiceLabel();loadVoices();speech?.addEventListener?.('voiceschanged',loadVoices)
 $('voices').onclick=()=>{
  const box=$('voiceBox');box.hidden=!box.hidden;loadVoices();
  if(!box.hidden){
-  $('voiceHelp').textContent=speech?'Choose an English voice for each parent. Captions stay on.':'This browser supports captions only.';
+  $('voiceHelp').textContent=speech?'Choose an English voice for Ben and each parent. Captions stay on.':'This browser supports captions only.';
   box.scrollIntoView?.({block:'nearest'})
  }else hush()
 };
@@ -105,7 +110,7 @@ for(const role of roles){
  $(role+'Voice').onchange=e=>{prefs[role]=e.target.value;savePrefs();loadVoices()};
  $(role+'Test').onclick=()=>{
   if(muted){$('voiceHelp').textContent='Turn Sound on to hear a preview.';return}
-  speak(role,role==='Mom'?'Ben, can you help me set the table?':'Ben, where did you put the remote?',1,true)
+  speak(role,role==='Ben'?'Hey, it’s Ben! Have you seen my bike?':role==='Mom'?'Ben, can you help me set the table?':'Ben, where did you put the remote?',1,true)
  }
 }
 function react(p,key,text,priority,gap){
@@ -123,13 +128,107 @@ const chats=[
  ['Dad','Are the kids still playing outside?','Mom','I can hear them from here.'],
  ['Mom','How about a walk after dinner?','Dad','Pip would love that.']
 ];
+// Dialogue stops the world but keeps speech and facial animation running.
+let exchange=null,grace=0,callNumber=0;
+const calls=[
+ ['Ben? Are you still in your room?', 'I’m right here, Mom!', 'Okay, just checking.', 'Can I come help?', 'Sure. I’ll meet you in the kitchen.'],
+ ['Ben, did you finish your homework?', 'Almost done, Dad.', 'Okay. Let me know if you get stuck.', 'Can you help me?', 'Sure. I’ll bring a pencil to your room.'],
+ ['Ben, dinner’s almost ready!', 'Thanks, Mom!', 'You’re welcome, sweetheart.', 'What’s for dinner?', 'Tomato soup. I’ll go stir it.'],
+ ['Hey, Ben! Have you seen Pip?', 'Try calling him, Dad.', 'Pip! Come here, boy!', 'I’ll check my room.', 'Thanks. I’ll check the garage.']
+];
+function beginExchange(parent,question,options,caught=false){
+ hush();release();keys.clear();focus=null;
+ exchange={parent,question,options,caught,stage:'choose'};
+ $('hud').hidden=true;$('conversation').hidden=false;
+ $('prompt').textContent=parent.name+' • '+question;
+ $('answerTitle').textContent='What should Ben say?';
+ $('answers').replaceChildren();
+ for(const choice of options){
+  const b=document.createElement('button');
+  b.textContent=choice[0]||'Stay quiet';
+  b.onclick=()=>chooseAnswer(choice);
+  $('answers').append(b)
+ }
+ speak(parent.name,question,caught?5:1)
+}
+function chooseAnswer(choice){
+ if(exchange?.stage!=='choose')return;
+ hush();exchange.choice=choice;
+ $('answers').replaceChildren();$('answerTitle').textContent='';
+ if(choice[0]){
+  exchange.stage='ben';$('prompt').textContent='Ben • '+choice[0];
+  speak('Ben',choice[0],6)
+ }else parentAnswer()
+}
+function parentAnswer(){
+ const {parent,choice}=exchange;
+ exchange.stage='answer';
+ $('prompt').textContent=parent.name+' • '+choice[1];
+ speak(parent.name,choice[1],exchange.caught?5:2)
+}
+function inBedroom(){return state.x< -3&&Math.abs(state.z)<3}
+function callBen(i){
+ const p=family[i%2],[question,a,b,c,d]=calls[i];
+ beginExchange(p,question,[
+  [a,b,i===3?'pip':'continue'],
+  [c,d,['kitchen','bedroom','kitchen','garage'][i]],
+  [null,'Ben? I’ll check your room.','bedroom']
+ ])
+}
+function caughtBy(p){
+ const hint=!state.items.includes('helmet')?'Your helmet is in your bedroom drawer.':
+  !state.items.includes('bike key')?'The bike key is in the kitchen drawer.':'Your bike is in the garage.';
+ const second=state.usedChance?
+  ['Can I go play outside now?','We already talked about this. Back to your room, please.','return']:
+  ['Can I have one more chance?','All right. Just this once.','chance'];
+ beginExchange(p,'Ben, what are you doing out here?',[
+  ['Sorry. I’ll go back to my room.','Thank you, Ben.','return'],
+  [!state.items.includes('helmet')?'Where’s my helmet?':!state.items.includes('bike key')?'Have you seen my bike key?':'Where’s my bike?',hint+' Now back to your room.','return'],
+  second
+ ],true)
+}
+function endExchange(){
+ const {parent,choice}=exchange,action=choice[2];
+ exchange=null;hush();$('conversation').hidden=true;$('hud').hidden=false;
+ nextCall=Math.max(nextCall,elapsed+25);nextChat=Math.max(nextChat,elapsed+9);
+ if(action==='return'){finish(false);return}
+ if(action==='chance'){
+  state.usedChance=true;grace=8;alert=0;
+  for(const p of family){
+   p.visible=false;p.memory=0;p.notice=0;
+   if(!p.dog)resumeJob(p)
+  }
+  say('One more chance! Move out of sight.',3)
+ }else if(action==='pip')investigate(family[2],parent.x,parent.z,'treat');
+ else if(action!=='continue'){
+  const [x,z]=center({kitchen:2,bedroom:0,garage:5}[action]);
+  investigate(parent,x,z,'visit')
+ }
+ save()
+}
+function exchangeTick(dt,t){
+ if(exchange.stage!=='choose'&&!talking){
+  if(exchange.stage==='ben')parentAnswer();else endExchange()
+ }
+ if(exchange)for(const p of family){
+  if(!p.dog){
+   const target=gaze(p);
+   if(target){
+    p.look+=(clamp(target.yaw,1.38)-p.look)*Math.min(1,dt*7);
+    p.pitch+=(target.pitch-p.pitch)*Math.min(1,dt*8)
+   }
+  }
+  pose(p,t,dt,0)
+ }
+}
+
 function dialogueTick(dt){
  elapsed+=dt;
  if(talking&&elapsed>=talking.until&&(!talking.waiting||elapsed>=talking.deadline)){
   if(talking.waiting)speech?.cancel();
   talking=null;$('dialogue').textContent=''
  }
- if(talking)return;
+ if(talking||exchange)return;
  const calm=family.slice(0,2).every(p=>p.task==='patrol');
  if(reply&&elapsed>=reply.at){
   const r=reply;reply=null;
@@ -138,8 +237,7 @@ function dialogueTick(dt){
  }
  if(!calm||reply)return;
  if(elapsed>=nextCall){
-  const i=Math.floor((nextCall-19)/41);
-  speak(roles[i%2],['Ben? Are you still in your room?','Ben, did you finish your homework?','Ben, dinner’s almost ready!','Hey, Ben! Have you seen Pip?'][i%4]);
+  callBen(callNumber++%4);
   nextCall+=41;return
  }
  if(elapsed>=nextChat&&Math.hypot(family[0].x-family[1].x,family[0].z-family[1].z)<9){
@@ -631,7 +729,7 @@ function gaze(p){
    else{x=cx+(Math.min(cz,z)<-3?1.92:0);z=cz+3*Math.sign(z-cz)}
   }
  }else if(speaking&&talking.kind==='call'){
-  if(!hidden&&clear(p.x,p.z,state.x,state.z,high)&&Math.hypot(state.x-p.x,state.z-p.z)<5&&state.mode==='Free Play'){
+  if(!hidden&&clear(p.x,p.z,state.x,state.z,high)&&Math.hypot(state.x-p.x,state.z-p.z)<5&&(state.mode==='Free Play'||inBedroom())){
    x=state.x;z=state.z;y=state.quiet?.9:1.44
   }else{
    const [cx,cz]=center(Math.round(p.x/6)+1+(p.z>3?3:p.z< -3?6:0));
@@ -941,13 +1039,21 @@ function save(){saved={...state,items:[...state.items],...(hidden?{yaw:hidden.ol
 function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;$('modes').append(b)}
 const intro=$('story').textContent;
 function menu(title,story,resume=false){
- hush();$('voiceBox').hidden=true;active=false;keys.clear();release();$('hud').hidden=true;$('menu').hidden=false;$('title').textContent=title;$('story').textContent=story;$('modes').replaceChildren();
+ hush();$('conversation').hidden=true;$('voiceBox').hidden=true;active=false;keys.clear();release();$('hud').hidden=true;$('menu').hidden=false;$('title').textContent=title;$('story').textContent=story;$('modes').replaceChildren();
  if(resume)button('Resume',play);
  else if(saved)button('Continue · '+saved.mode,()=>start(saved));
  for(const mode of ['Free Play','Easy','Normal','Hard'])button(mode,()=>start({mode,x:-5,z:1,yaw:.5,pitch:-.15,quiet:false,items:[]}))
 }
-function start(data){if(door.x!==-6){door.x=-6;panel.position.x=-6;for(const m of pulls)m.position.x=-5.3}progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();resetDialogue();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
-function play(){hush();active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view()}
+function start(data){exchange=null;grace=callNumber=0;$('conversation').hidden=true;if(door.x!==-6){door.x=-6;panel.position.x=-6;for(const m of pulls)m.position.x=-5.3}progress=0;lights();state={...data,items:[...data.items]};if(blocked(state.x,state.z)){state.x=-5;state.z=1}resetActors();hidden=false;bark=stride=noise=alert=0;save();play();resetDialogue();say(state.mode==='Free Play'?'Explore anywhere. Nobody can catch you!':'Three exits! Open Bag for a map and clues.',4)}
+function play(){hush();active=true;$('menu').hidden=true;$('hud').hidden=false;focus=null;view();
+ if(exchange){
+  $('conversation').hidden=false;$('hud').hidden=true;
+  const {stage,parent,question,choice,caught}=exchange;
+  if(stage==='choose')speak(parent.name,question,caught?5:1);
+  else if(stage==='ben')speak('Ben',choice[0],6);
+  else parentAnswer()
+ }
+}
 function finish(win,ending){
  fx(win?'win':'caught');
  if(win){saved=null;try{localStorage.removeItem(slot)}catch{}}
@@ -963,7 +1069,8 @@ $('use').onclick=()=>{if(hidden){leaveCover()}else if(focus)focus.run();else say
 const keys=new Set();let mx=0,mz=0,stickId,lookId,lx,lz;
 function release(){mx=mz=0;stickId=lookId=null;$('nub').style.transform=''}
 onkeydown=e=>{
- if(!active||e.repeat)return;keys.add(e.code);
+ if(!active||e.repeat)return;
+ if(exchange){if(e.code==='Escape')pause();return}keys.add(e.code);
  const id={KeyE:'use',KeyC:'quiet',KeyB:'bag',Escape:'pause'}[e.code];if(id)$(id).click()
 };
 onkeyup=e=>keys.delete(e.code);onblur=()=>{if(active)pause();else hush()};
@@ -992,6 +1099,8 @@ const key=k=>Number(keys.has(k));
 let walking=false,bark=0,autosave=0;
 function tick(dt,t){
  dialogueTick(dt);
+ if(exchange){exchangeTick(dt,t);return}
+ grace=Math.max(0,grace-dt);
  const s=state,free=s.mode==='Free Play',easy=s.mode==='Easy',hard=s.mode==='Hard';
  timer-=dt;if(timer<=0)$('toast').textContent='';
  noise-=dt;bark-=dt;
@@ -1012,18 +1121,18 @@ function tick(dt,t){
  let seen='',near=false,checking='';
  walking=Math.hypot(s.x-prevX,s.z-prevZ)>.001;
  for(const p of family){
-  if(observe(p,s,dt,easy,hard,free))near=true;
+  if(observe(p,s,dt,easy,hard,free||grace>0||inBedroom()))near=true;
   advance(p,dt,t,easy,hard);
   if(p.visible&&!p.dog)seen=p.name;
-  if(!free&&!p.dog&&p.task!=='patrol'&&!p.visible&&Math.hypot(p.x-s.x,p.z-s.z)<5)checking=p.name+(p.task==='listen'?' heard it':p.task==='inspect'?' checking':' searching')
+  if(!free&&!p.dog&&p.task!=='patrol'&&!p.visible&&Math.hypot(p.x-s.x,p.z-s.z)<5)checking=p.name+(p.task==='visit'?' walking':p.task==='listen'?' heard it':p.task==='inspect'?' checking':' searching')
  }
  tvTime-=dt;channel.offset.x=.14+.14*Math.sin(t*.36);
  screen.material=tvTime>0||family[1].sit>.3?broadcast:mats.get(0x102039);
  spoon.rotation.z=family[0].stir*.29*Math.cos(t*4);spoon.rotation.x=.38+family[0].stir*.24*Math.sin(t*4);
  separate();for(const p of family)pose(p,t,dt,p.moved);
  alert=Math.max(0,alert+dt*(seen?(hard?1.65:easy?.43:.85):-1));
- if(alert>=1){finish(false);return}
- $('eye').textContent=hidden?'Hidden':free?'Free Play':seen?seen+' sees you '+Math.ceil(alert*100)+'%':noise>0?'Noise!':checking|| (near?'Nearby':'Clear');
+ if(alert>=1){caughtBy(family.find(p=>p.name===seen));return}
+ $('eye').textContent=hidden?'Hidden':grace>0?'Move away • '+Math.ceil(grace):free?'Free Play':inBedroom()?'Safe':seen?seen+' sees you '+Math.ceil(alert*100)+'%':noise>0?'Noise!':checking|| (near?'Nearby':'Clear');
  $('eye').style.background=seen?'#bf3434':near?'#915600':'#154255';
  const room=rooms[Math.round(s.x/6)+1+(s.z>3?3:s.z< -3?6:0)];
  const hint=s.z< -3?(s.x< -3?'Turn bolt':s.x>3?'Garden lock':'Read screens'):s.items.includes('crank')?'Laundry bolt':s.items.includes('helmet')&&s.items.includes('bike key')?'Garage bike':easy?(s.items.includes('helmet')?'Kitchen drawer':'Bedroom drawer'):'Bag • Routes';

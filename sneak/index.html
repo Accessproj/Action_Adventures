@@ -10,12 +10,21 @@ body{overscroll-behavior:none;-webkit-touch-callout:none}header{padding-top:max(
 @media(orientation:portrait){#menu{padding:7vw}footer{right:14px}#stick{width:145px;height:145px}}
 #dialogue{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:75%;width:max-content;padding:9px 16px;background:#102337e8;border-radius:14px;color:white;pointer-events:none;text-align:center}#dialogue:empty{display:none}
 #voiceBox{padding:12px;border-radius:18px;background:#132e42}#voiceBox label{display:inline-block;width:68%}#voiceBox select{width:100%;font:inherit;border-radius:10px;padding:10px;color:#132e42;background:#fff}#voiceHelp{margin:6px}
+#conversation{position:fixed;inset:0;display:grid;align-items:end;justify-items:center;background:linear-gradient(transparent 10%,#071d3099);padding:20px 4vw max(24px,env(safe-area-inset-bottom));overflow:auto;touch-action:pan-y}
+#conversation article{width:min(650px,100%);background:#102e46f5;border:2px solid #ffffff50;border-radius:25px;padding:19px;box-shadow:0 9px 30px #00182a59}
+#prompt{font-size:clamp(18px,2.4vw,24px);line-height:1.3;margin:0}
+#answerTitle{color:#ffdf80;margin:14px 0 7px}
+#answerTitle:empty{display:none}
+#answers button{display:block;width:100%;text-align:left;min-height:52px;margin-top:7px;background:#f2f8fe;color:#153650;touch-action:manipulation}
+#answers button:active{background:#ffdb68}#conversation article,#answers{touch-action:pan-y}
 </style>
 <div id=hud hidden><header><span id=goal></span><span id=eye></span><button id=bag>Bag</button><button id=pause>Pause</button></header><div id=dialogue></div><div id=dot></div><div id=toast></div><div id=stick><div id=nub></div></div><footer><button id=quiet>Sneak</button><button id=use>Look closer</button></footer></div>
+<div id=conversation role=dialog aria-labelledby=prompt hidden><article><p id=prompt aria-live=polite></p><div id=answerTitle></div><div id=answers></div></article></div>
 <div id=menu><section><small>ACTION ADVENTURES</small><h1 id=title>The Great Sneak</h1><p id=story>Ben’s grounded for racing his bike through the flower beds. His friends are waiting for one last lap before sunset. Can you slip past Mom and Dad? Try the bike, the laundry door or the garden lock. Open Bag for the map.</p>
 <div id=modes></div><p>Left thumb to walk • Drag to look • Face an object and tap the yellow button. Sneak to soften footsteps. Close drawers and the study door before Mom or Dad spots them. Try hiding under furniture. Drag to peek, then tap Step out. Open Bag for clues.</p>
 
 <a href="../index.html">Home</a><button id=mute>Sound on</button><button id=voices>Voices</button><button id=full>Full screen</button><div id=voiceBox hidden><button id=voiceSwitch>Voices on</button><p id=voiceHelp></p>
+<div><label>Ben<select id=BenVoice></select></label><button id=BenTest>Hear Ben</button></div>
 <div><label>Mom<select id=MomVoice></select></label><button id=MomTest>Hear Mom</button></div>
 <div><label>Dad<select id=DadVoice></select></label><button id=DadTest>Hear Dad</button></div></div></section></div>
 <script src="three.min.js"></script><script src="game.js"></script></html>
